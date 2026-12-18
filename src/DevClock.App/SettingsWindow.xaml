@@ -45,16 +45,32 @@
                             <RadioButton x:Name="PeriodNone" GroupName="Period" Content="{x:Static app:Strings.PeriodNone}" Checked="OnChanged" />
                         </StackPanel>
                     </StackPanel>
+                    <DockPanel Margin="0,10,0,0">
+                        <TextBlock Text="{x:Static app:Strings.Radix}" Style="{StaticResource RowLabel}" />
+                        <ComboBox x:Name="RadixList" AutomationProperties.Name="{x:Static app:Strings.Radix}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" SelectionChanged="OnRadixPicked" />
+                    </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <CheckBox x:Name="ShowSeconds" Content="{x:Static app:Strings.ShowSeconds}" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
                         <CheckBox x:Name="ShowDate" Content="{x:Static app:Strings.ShowDate}" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
                         <CheckBox x:Name="ShowWeekday" Content="{x:Static app:Strings.ShowWeekday}" Checked="OnChanged" Unchecked="OnChanged" />
                     </StackPanel>
+                    <CheckBox x:Name="ShowUptime" Content="{x:Static app:Strings.ShowUptime}" ToolTip="{x:Static app:Strings.ShowUptimeHint}" Margin="0,10,0,0" Checked="OnChanged" Unchecked="OnChanged" />
                 </StackPanel>
             </GroupBox>
             <GroupBox Header="{x:Static app:Strings.LookGroup}">
                 <StackPanel>
                     <DockPanel>
+                        <TextBlock Text="{x:Static app:Strings.Layout}" Style="{StaticResource RowLabel}" />
+                        <ComboBox x:Name="LayoutList" AutomationProperties.Name="{x:Static app:Strings.Layout}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" SelectionChanged="OnLayoutPicked" />
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="{x:Static app:Strings.Animation}" Style="{StaticResource RowLabel}" />
+                        <ComboBox x:Name="AnimationList" AutomationProperties.Name="{x:Static app:Strings.Animation}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" SelectionChanged="OnAnimationPicked" />
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
                         <TextBlock Text="{x:Static app:Strings.FontSize}" Style="{StaticResource RowLabel}" />
                         <TextBlock Text="{Binding Value, ElementName=FontSizeSlider}" Style="{StaticResource RowValue}" />
                         <Slider x:Name="FontSizeSlider" AutomationProperties.Name="{x:Static app:Strings.FontSize}" ValueChanged="OnSliderChanged" />
@@ -95,6 +111,7 @@
                         <CheckBox x:Name="SnapBox" Content="{x:Static app:Strings.Snap}" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
                         <CheckBox x:Name="LockedBox" Content="{x:Static app:Strings.MenuLock}" Checked="OnChanged" Unchecked="OnChanged" />
                     </StackPanel>
+                    <CheckBox x:Name="OverTaskbarBox" Content="{x:Static app:Strings.OverTaskbar}" ToolTip="{x:Static app:Strings.OverTaskbarHint}" Margin="0,10,0,0" Checked="OnChanged" Unchecked="OnChanged" />
                 </StackPanel>
             </GroupBox>
             <GroupBox Header="{x:Static app:Strings.BehaviorGroup}">

@@ -22,8 +22,24 @@ namespace DevClock.App
         public const string Background = "반투명 배경";
         public const string PositionGroup = "위치";
 
+        public const string Radix = "진법";
+        public const string Layout = "표시 모양";
+        public const string LayoutAuto = "자동 (2진법은 여러 줄)";
+        public const string LayoutLine = "숫자 한 줄";
+        public const string LayoutRows = "숫자 여러 줄";
+        public const string LayoutDots = "점 (2진법 전용)";
+        public const string Animation = "움직임";
+        public const string AnimationNone = "없음";
+        public const string AnimationFade = "흐려지기";
+        public const string AnimationSlide = "밀어 올리기";
+        public const string AnimationFlip = "플립 (숫자판 넘기기)";
+
         public const string ShowDate = "날짜 표시";
         public const string ShowWeekday = "요일 표시";
+        public const string ShowUptime = "켜진 시간 표시";
+        public const string ShowUptimeHint = "마지막으로 전원을 켠 뒤의 시간입니다. 절전 시간도 포함합니다.";
+        public const string OverTaskbar = "작업 표시줄 위에도 놓기";
+        public const string OverTaskbarHint = "시계가 덮은 부분의 작업 표시줄 단추는 누를 수 없습니다.";
         public const string Opacity = "투명도";
         public const string TextColor = "글자색";
         public const string TextColorHint = "#RRGGBB 형식으로 입력하세요. 예: #FFCC00";
@@ -40,6 +56,8 @@ namespace DevClock.App
             "모든 설정을 기본값으로 되돌릴까요?\n시계 위치도 처음 자리로 돌아갑니다. 자동 실행은 바뀌지 않습니다.";
         public const string AutoStartFailed = "자동 실행 설정을 바꾸지 못했습니다. 자세한 내용은 로그에 있습니다.";
         public const string SaveFailed = "설정을 저장하지 못했습니다. 시계는 계속 동작합니다.";
+
+        public static string RadixLabel(int radix) => radix + "진법";
 
         public static string Version(string version) => "버전 " + version;
 

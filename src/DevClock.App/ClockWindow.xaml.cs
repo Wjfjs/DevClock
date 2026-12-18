@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -22,16 +23,29 @@ namespace DevClock.App
         private const int SpiSetWorkArea = 0x002F;
         private const double DateSizeRatio = 0.4;
 
+        private static readonly Brush DarkCard = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x24));
+        private static readonly Brush LightCard = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0));
+
+        private DateTime _nextRefresh;
         private IntPtr _handle;
         private MonitorSelection? _selection;
         private PixelPoint? _grabOffset;
+        private TaskbarWatcher? _taskbarWatcher;
+
+        // 전원을 켠 뒤의 시간에서 Windows의 경과 시간을 뺀 값. 한 번만 구하고, PC 시각이 바뀌어도 영향을 받지 않는다.
+        private TimeSpan? _powerOnOffset;
+        private bool _isReadingPowerOn;
 
         public ClockWindow(AppSettings settings)
         {
             _settings = settings;
             InitializeComponent();
-            _timer.Tick += (_, _) => RefreshTime();
-            Closed += (_, _) => _timer.Stop();
+            _timer.Tick += (_, _) => OnTimerTick();
+            Closed += (_, _) =>
+            {
+                _timer.Stop();
+                _taskbarWatcher?.Dispose();
+            };
             ApplySettings();
         }
 
@@ -44,13 +58,14 @@ namespace DevClock.App
         public void ApplySettings()
         {
             var look = _settings.Look;
-            TimeText.FontSize = look.FontSize;
-            DateText.FontSize = look.FontSize * DateSizeRatio;
+            DateText.FontSize = UptimeText.FontSize = look.FontSize * DateSizeRatio;
 
             var color = look.TextColor == null ? Colors.White : (Color)ColorConverter.ConvertFromString(look.TextColor);
-            TimeText.Foreground = DateText.Foreground = new SolidColorBrush(color);
-            OuterShadow.Color = InnerShadow.Color =
-                look.TextColor != null && TextColor.IsDark(look.TextColor) ? Colors.White : Colors.Black;
+            var isDark = look.TextColor != null && TextColor.IsDark(look.TextColor);
+            var ink = new SolidColorBrush(color);
+            DateText.Foreground = UptimeText.Foreground = ink;
+            OuterShadow.Color = InnerShadow.Color = isDark ? Colors.White : Colors.Black;
+            FaceView.Configure(_settings, ink, isDark ? LightCard : DarkCard);
 
             // 창 전체의 투명도를 낮추면 배경이 완전히 투명해져 클릭할 수 없으므로 글자와 배경을 따로 조절한다.
             var opacity = look.Opacity / 100.0;
@@ -60,17 +75,60 @@ namespace DevClock.App
             LockItem.IsChecked = _settings.Position.Locked;
             RefreshTime();
             PlaceWindow();
+            WatchTaskbar();
         }
 
-        public void RefreshTime()
+        private void WatchTaskbar()
+        {
+            if (_handle == IntPtr.Zero || _settings.Position.OverTaskbar == (_taskbarWatcher != null)) return;
+            _taskbarWatcher?.Dispose();
+            _taskbarWatcher = _settings.Position.OverTaskbar ? new TaskbarWatcher(_handle) : null;
+        }
+
+        /// <summary>움직임 없이 바로 현재 시각을 표시한다.</summary>
+        public void RefreshTime() => ShowTime(DateTime.Now, animate: false);
+
+        private void OnTimerTick()
         {
             var now = DateTime.Now;
+            // 절전 등으로 건너뛴 뒤에는 움직이지 않는다.
+            ShowTime(now, animate: (now - _nextRefresh).Duration() < TimeSpan.FromSeconds(1));
+        }
+
+        private void ShowTime(DateTime now, bool animate)
+        {
             var date = TimeFormatter.FormatDate(now, _settings.Time);
-            TimeText.Text = TimeFormatter.Format(now, _settings.Time);
+            FaceView.Show(ClockFace.Create(now, _settings.Time), animate);
             DateText.Text = date;
             DateText.Visibility = date == null ? Visibility.Collapsed : Visibility.Visible;
+            ShowUptime();
+            _taskbarWatcher?.Check(); // 신호를 놓친 경우에도 다음 갱신 때는 다시 보이게 한다.
             _timer.Interval = RefreshSchedule.UntilNext(now, _settings.Time.ShowSeconds);
+            _nextRefresh = now + _timer.Interval;
             _timer.Start();
+        }
+
+        private void ShowUptime()
+        {
+            if (_settings.Time.ShowUptime && _powerOnOffset == null) ReadPowerOn();
+            var uptime = _settings.Time.ShowUptime && _powerOnOffset is TimeSpan offset
+                ? Uptime.Format(NativeMethods.SinceKernelStart() + offset)
+                : null;
+            UptimeText.Text = uptime;
+            UptimeText.Visibility = uptime == null ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private async void ReadPowerOn()
+        {
+            if (_isReadingPowerOn) return;
+            _isReadingPowerOn = true;
+            var offset = await Task.Run(() => PowerOnSource.ReadUptime() - NativeMethods.SinceKernelStart())
+                .ConfigureAwait(false);
+            _ = Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _powerOnOffset = offset;
+                ShowUptime();
+            }));
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -81,6 +139,7 @@ namespace DevClock.App
             // WPF의 SizeChanged는 실제 창 크기가 바뀌기 전에 올 수 있어 Windows 메시지를 기준으로 한다.
             HwndSource.FromHwnd(_handle)!.AddHook(OnWindowMessage);
             PlaceWindow();
+            WatchTaskbar();
         }
 
         private IntPtr OnWindowMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -96,7 +155,8 @@ namespace DevClock.App
             if (_handle == IntPtr.Zero || _grabOffset != null) return;
 
             // 모니터를 바꾸는 도중에는 목록이 잠시 비어 있을 수 있다. 그때는 현재 상태를 유지한다.
-            var selection = MonitorSelector.Select(MonitorSource.GetMonitors(), _settings.Position.MonitorId);
+            var selection = MonitorSelector.Select(
+                MonitorSource.GetMonitors(_settings.Position.OverTaskbar), _settings.Position.MonitorId);
             if (selection == null) return;
             _selection = selection;
 
@@ -138,7 +198,7 @@ namespace DevClock.App
             _grabOffset = null;
 
             var bounds = NativeMethods.GetWindowBounds(_handle);
-            var monitor = MonitorSelector.FindAt(MonitorSource.GetMonitors(), bounds);
+            var monitor = MonitorSelector.FindAt(MonitorSource.GetMonitors(_settings.Position.OverTaskbar), bounds);
             if (monitor != null && _selection != null)
             {
                 var placement = PositionCalculator.Capture(

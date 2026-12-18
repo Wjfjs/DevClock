@@ -13,5 +13,8 @@ namespace DevClock.Core
 
         public bool Locked { get; set; }
         public bool Snap { get; set; } = true;
+
+        /// <summary>작업 표시줄 위에도 놓을 수 있는지 여부</summary>
+        public bool OverTaskbar { get; set; }
     }
 }

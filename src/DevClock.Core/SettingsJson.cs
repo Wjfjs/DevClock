@@ -28,6 +28,22 @@ namespace DevClock.Core
             [PeriodLabel.None] = "none"
         };
 
+        private static readonly Dictionary<ClockLayout, string> Layouts = new()
+        {
+            [ClockLayout.Auto] = "auto",
+            [ClockLayout.Line] = "line",
+            [ClockLayout.Rows] = "rows",
+            [ClockLayout.Dots] = "dots"
+        };
+
+        private static readonly Dictionary<DigitAnimation, string> Animations = new()
+        {
+            [DigitAnimation.None] = "none",
+            [DigitAnimation.Fade] = "fade",
+            [DigitAnimation.Slide] = "slide",
+            [DigitAnimation.Flip] = "flip"
+        };
+
         private static readonly Dictionary<Corner, string> Corners = new()
         {
             [Corner.TopLeft] = "topLeft",
@@ -47,20 +63,25 @@ namespace DevClock.Core
                 Object("time",
                     Text("format", Formats[time.Format]),
                     Text("periodLabel", Labels[time.PeriodLabel]),
+                    Number("radix", time.Radix),
                     Flag("showSeconds", time.ShowSeconds),
                     Flag("showDate", time.ShowDate),
-                    Flag("showWeekday", time.ShowWeekday)),
+                    Flag("showWeekday", time.ShowWeekday),
+                    Flag("showUptime", time.ShowUptime)),
                 Object("look",
                     Number("fontSize", look.FontSize),
                     Number("opacity", look.Opacity),
                     Text("textColor", look.TextColor),
-                    Flag("background", look.Background)),
+                    Flag("background", look.Background),
+                    Text("layout", Layouts[look.Layout]),
+                    Text("animation", Animations[look.Animation])),
                 Object("position",
                     Text("monitor", position.MonitorId),
                     PlacementObject("home", position.Home),
                     PlacementObject("temporary", position.Temporary),
                     Flag("locked", position.Locked),
-                    Flag("snap", position.Snap)));
+                    Flag("snap", position.Snap),
+                    Flag("overTaskbar", position.OverTaskbar)));
 
             using var stream = new MemoryStream();
             using (var writer = JsonReaderWriterFactory.CreateJsonWriter(stream, new UTF8Encoding(false), false, true))
@@ -84,9 +105,11 @@ namespace DevClock.Core
                 {
                     Format = ReadChoice(time, "format", Formats, TimeFormat.Hour12),
                     PeriodLabel = ReadChoice(time, "periodLabel", Labels, PeriodLabel.Korean),
+                    Radix = ReadRadix(time),
                     ShowSeconds = ReadFlag(time, "showSeconds"),
                     ShowDate = ReadFlag(time, "showDate"),
-                    ShowWeekday = ReadFlag(time, "showWeekday")
+                    ShowWeekday = ReadFlag(time, "showWeekday"),
+                    ShowUptime = ReadFlag(time, "showUptime")
                 },
                 Look =
                 {
@@ -95,7 +118,9 @@ namespace DevClock.Core
                     Opacity = ReadInteger(look, "opacity",
                         LookSettings.MinOpacity, LookSettings.MaxOpacity, LookSettings.MaxOpacity),
                     TextColor = ReadTextColor(look),
-                    Background = ReadFlag(look, "background")
+                    Background = ReadFlag(look, "background"),
+                    Layout = ReadChoice(look, "layout", Layouts, ClockLayout.Auto),
+                    Animation = ReadChoice(look, "animation", Animations, DigitAnimation.None)
                 },
                 Position =
                 {
@@ -103,7 +128,8 @@ namespace DevClock.Core
                     Home = ReadPlacement(position, "home") ?? Placement.Default,
                     Temporary = ReadPlacement(position, "temporary"),
                     Locked = ReadFlag(position, "locked"),
-                    Snap = ReadFlag(position, "snap", fallback: true)
+                    Snap = ReadFlag(position, "snap", fallback: true),
+                    OverTaskbar = ReadFlag(position, "overTaskbar")
                 }
             };
         }
@@ -159,6 +185,12 @@ namespace DevClock.Core
         {
             var color = ReadText(look, "textColor");
             return TextColor.IsValid(color) ? color : null;
+        }
+
+        private static int ReadRadix(XElement? time)
+        {
+            var value = ReadNumber(time, "radix");
+            return Radix.Supported.Any(r => r == value) ? (int)value!.Value : Radix.Default;
         }
 
         private static double? ReadNumber(XElement? parent, string name) =>

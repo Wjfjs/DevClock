@@ -13,15 +13,16 @@ namespace DevClock.Core.Tests
             var saved = new AppSettings
             {
                 Time = { Format = TimeFormat.Hour24, PeriodLabel = PeriodLabel.English, ShowSeconds = true,
-                    ShowDate = true, ShowWeekday = true },
-                Look = { FontSize = 120, Background = true, Opacity = 70, TextColor = "#FFCC00" },
+                    ShowDate = true, ShowWeekday = true, ShowUptime = true, Radix = 16 },
+                Look = { Layout = ClockLayout.Rows, Animation = DigitAnimation.Flip, FontSize = 120, Background = true, Opacity = 70, TextColor = "#FFCC00" },
                 Position =
                 {
                     MonitorId = @"\\?\DISPLAY#""모니터""#1",
                     Home = new Placement(Corner.BottomLeft, 12.5, 0),
                     Temporary = new Placement(Corner.TopLeft, 1, 2),
                     Locked = true,
-                    Snap = false
+                    Snap = false,
+                    OverTaskbar = true
                 }
             };
 
@@ -41,6 +42,34 @@ namespace DevClock.Core.Tests
             Assert.True(read.Time.ShowWeekday);
             Assert.Equal(70, read.Look.Opacity);
             Assert.Equal("#FFCC00", read.Look.TextColor);
+            Assert.Equal(16, read.Time.Radix);
+            Assert.True(read.Time.ShowUptime);
+            Assert.True(read.Position.OverTaskbar);
+            Assert.Equal(ClockLayout.Rows, read.Look.Layout);
+            Assert.Equal(DigitAnimation.Flip, read.Look.Animation);
+        }
+
+        [Theory] // N10
+        [InlineData("2", 2)]
+        [InlineData("16", 16)]
+        [InlineData("7", 10)]
+        [InlineData("2.5", 10)]
+        [InlineData("1e300", 10)]
+        [InlineData("\"2\"", 10)]
+        public void 지원하지_않는_진법이면_10진법을_쓴다(string radix, int expected) =>
+            Assert.Equal(expected, Read("{\"time\":{\"radix\":" + radix + "}}").Time.Radix);
+
+        [Fact] // N11
+        public void 표시_모양과_애니메이션이_잘못되거나_없으면_기본값을_쓴다()
+        {
+            var wrong = Read("{\"look\":{\"layout\":\"circle\",\"animation\":3,\"fontSize\":60}}");
+            var missing = Read("{}");
+
+            Assert.Equal(60, wrong.Look.FontSize);
+            Assert.Equal(ClockLayout.Auto, wrong.Look.Layout);
+            Assert.Equal(DigitAnimation.None, wrong.Look.Animation);
+            Assert.Equal(ClockLayout.Auto, missing.Look.Layout);
+            Assert.Equal(DigitAnimation.None, missing.Look.Animation);
         }
 
         [Fact]
@@ -57,6 +86,11 @@ namespace DevClock.Core.Tests
         [InlineData("\"format\": \"12h\"")]
         [InlineData("\"periodLabel\": \"korean\"")]
         [InlineData("\"fontSize\": 48")]
+        [InlineData("\"radix\": 10")]
+        [InlineData("\"showUptime\": false")]
+        [InlineData("\"overTaskbar\": false")]
+        [InlineData("\"layout\": \"auto\"")]
+        [InlineData("\"animation\": \"none\"")]
         [InlineData("\"corner\": \"topRight\"")]
         public void 설계에_정한_이름과_값으로_저장한다(string expected) =>
             Assert.Contains(expected, SettingsJson.Write(new AppSettings()));

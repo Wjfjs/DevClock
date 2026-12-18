@@ -7,9 +7,9 @@ namespace DevClock.Core.Tests
     public class TimeFormatterTests
     {
         private static string Format(string time, TimeFormat format, PeriodLabel label, bool seconds = false) =>
-            TimeFormatter.Format(
+            ClockFace.Create(
                 DateTime.Parse("2026-12-18T" + time, CultureInfo.InvariantCulture),
-                new TimeSettings { Format = format, PeriodLabel = label, ShowSeconds = seconds });
+                new TimeSettings { Format = format, PeriodLabel = label, ShowSeconds = seconds }).ToString();
 
         [Theory]
         [InlineData("00:00", "오전 12:00")] // F1

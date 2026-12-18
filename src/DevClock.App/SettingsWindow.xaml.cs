@@ -18,6 +18,20 @@ namespace DevClock.App
 
         public sealed record MonitorChoice(string? Id, string Label);
 
+        public sealed record Choice(object Value, string Label);
+
+        private static readonly Choice[] LayoutChoices =
+        {
+            new(ClockLayout.Auto, Strings.LayoutAuto), new(ClockLayout.Line, Strings.LayoutLine),
+            new(ClockLayout.Rows, Strings.LayoutRows), new(ClockLayout.Dots, Strings.LayoutDots)
+        };
+
+        private static readonly Choice[] AnimationChoices =
+        {
+            new(DigitAnimation.None, Strings.AnimationNone), new(DigitAnimation.Fade, Strings.AnimationFade),
+            new(DigitAnimation.Slide, Strings.AnimationSlide), new(DigitAnimation.Flip, Strings.AnimationFlip)
+        };
+
         private const string DefaultHex = "#FFFFFF";
 
         private static readonly ColorChoice[] ColorChoices =
@@ -44,6 +58,9 @@ namespace DevClock.App
             OpacitySlider.Minimum = LookSettings.MinOpacity;
             OpacitySlider.Maximum = LookSettings.MaxOpacity;
             ColorList.ItemsSource = ColorChoices;
+            RadixList.ItemsSource = Radix.Supported.Select(r => new Choice(r, Strings.RadixLabel(r))).ToList();
+            LayoutList.ItemsSource = LayoutChoices;
+            AnimationList.ItemsSource = AnimationChoices;
             VersionText.Text = Strings.Version(Assembly.GetExecutingAssembly()
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion);
 
@@ -68,9 +85,13 @@ namespace DevClock.App
             PeriodKorean.IsChecked = time.PeriodLabel == PeriodLabel.Korean;
             PeriodEnglish.IsChecked = time.PeriodLabel == PeriodLabel.English;
             PeriodNone.IsChecked = time.PeriodLabel == PeriodLabel.None;
+            RadixList.SelectedValue = time.Radix;
+            LayoutList.SelectedValue = look.Layout;
+            AnimationList.SelectedValue = look.Animation;
             ShowSeconds.IsChecked = time.ShowSeconds;
             ShowDate.IsChecked = time.ShowDate;
             ShowWeekday.IsChecked = time.ShowWeekday;
+            ShowUptime.IsChecked = time.ShowUptime;
 
             FontSizeSlider.Value = look.FontSize;
             OpacitySlider.Value = look.Opacity;
@@ -85,6 +106,7 @@ namespace DevClock.App
             if (MonitorList.SelectedItem == null) ReloadMonitors(); // 창을 연 뒤 새로 연결된 모니터
             SnapBox.IsChecked = position.Snap;
             LockedBox.IsChecked = position.Locked;
+            OverTaskbarBox.IsChecked = position.OverTaskbar;
             _loading = false;
         }
 
@@ -131,11 +153,34 @@ namespace DevClock.App
             _settings.Time.ShowSeconds = ShowSeconds.IsChecked == true;
             _settings.Time.ShowDate = ShowDate.IsChecked == true;
             _settings.Time.ShowWeekday = ShowWeekday.IsChecked == true;
+            _settings.Time.ShowUptime = ShowUptime.IsChecked == true;
             _settings.Look.FontSize = (int)FontSizeSlider.Value;
             _settings.Look.Opacity = (int)OpacitySlider.Value;
             _settings.Look.Background = BackgroundBox.IsChecked == true;
             _settings.Position.Snap = SnapBox.IsChecked == true;
             _settings.Position.Locked = LockedBox.IsChecked == true;
+            _settings.Position.OverTaskbar = OverTaskbarBox.IsChecked == true;
+            SettingsChanged?.Invoke();
+        }
+
+        private void OnRadixPicked(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || RadixList.SelectedValue is not int radix) return;
+            _settings.ChooseRadix(radix);
+            SettingsChanged?.Invoke();
+        }
+
+        private void OnLayoutPicked(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || LayoutList.SelectedValue is not ClockLayout layout) return;
+            _settings.ChooseLayout(layout);
+            SettingsChanged?.Invoke();
+        }
+
+        private void OnAnimationPicked(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || AnimationList.SelectedValue is not DigitAnimation animation) return;
+            _settings.Look.Animation = animation;
             SettingsChanged?.Invoke();
         }
 

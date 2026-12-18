@@ -11,8 +11,14 @@ namespace DevClock.App
         private const int WsExToolWindow = 0x00000080;
         private const int WsExNoActivate = 0x08000000;
         private const uint SwpNoSize = 0x0001;
+        private const uint SwpNoMove = 0x0002;
         private const uint SwpNoZOrder = 0x0004;
         private const uint SwpNoActivate = 0x0010;
+
+        private const uint GwHwndPrev = 3;
+        private const uint EventSystemForeground = 0x0003;
+        private const uint WinEventOutOfContext = 0x0000;
+        private static readonly IntPtr HwndTopmost = new IntPtr(-1);
 
         internal const uint MonitorInfoPrimary = 1;
         internal const uint GetDeviceInterfaceName = 1;
@@ -90,6 +96,61 @@ namespace DevClock.App
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetCursorPos(out Point point);
+
+        internal delegate void WinEventProc(
+            IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        private static extern IntPtr SetWinEventHook(
+            uint eventMin, uint eventMax, IntPtr module, WinEventProc callback, uint process, uint thread, uint flags);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool UnhookWinEvent(IntPtr hook);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        private static extern IntPtr GetWindow(IntPtr window, uint command);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern int GetClassNameW(IntPtr window, [Out] char[] name, int size);
+
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        private static extern ulong GetTickCount64();
+
+        /// <summary>Windows가 시작된 뒤의 시간. 절전 시간을 포함한다.</summary>
+        internal static TimeSpan SinceKernelStart() => TimeSpan.FromMilliseconds(GetTickCount64());
+
+        /// <summary>활성 창이 바뀔 때마다 이 스레드에서 호출한다. 실패하면 0을 돌려준다.</summary>
+        internal static IntPtr WatchForeground(WinEventProc callback) =>
+            SetWinEventHook(EventSystemForeground, EventSystemForeground, IntPtr.Zero, callback, 0, 0, WinEventOutOfContext);
+
+        internal static void StopWatching(IntPtr hook)
+        {
+            if (hook != IntPtr.Zero) UnhookWinEvent(hook);
+        }
+
+        /// <summary>겹쳐 있는 작업 표시줄이 더 앞에 있을 때만 창을 올린다. 메뉴 같은 다른 창은 가리지 않는다.</summary>
+        internal static void RaiseAboveTaskbar(IntPtr window)
+        {
+            if (!GetWindowRect(window, out var own)) return;
+            for (var above = GetWindow(window, GwHwndPrev); above != IntPtr.Zero; above = GetWindow(above, GwHwndPrev))
+            {
+                if (!IsTaskbar(above) || !GetWindowRect(above, out var bar) || !Overlaps(own, bar)) continue;
+                SetWindowPos(window, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+                return;
+            }
+        }
+
+        private static bool IsTaskbar(IntPtr window)
+        {
+            var buffer = new char[64];
+            var length = GetClassNameW(window, buffer, buffer.Length);
+            var name = new string(buffer, 0, length);
+            return name is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
+        }
+
+        private static bool Overlaps(Rect a, Rect b) =>
+            a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;
 
         /// <summary>Alt+Tab에서 숨기고, 클릭해도 사용 중인 창의 포커스를 빼앗지 않게 한다.</summary>
         internal static void MakeOverlay(IntPtr window) =>

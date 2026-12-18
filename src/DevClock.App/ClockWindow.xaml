@@ -24,9 +24,9 @@
                 <StackPanel.Effect>
                     <DropShadowEffect x:Name="InnerShadow" BlurRadius="5" ShadowDepth="0" Opacity="1" />
                 </StackPanel.Effect>
-                <!-- 시각이 바뀌어도 시계가 흔들리지 않도록 숫자 폭이 모두 같은 Bold를 쓴다. SemiBold는 폭이 서로 다르다. -->
-                <TextBlock x:Name="TimeText" FontWeight="Bold" HorizontalAlignment="Center" />
+                <app:ClockFaceView x:Name="FaceView" HorizontalAlignment="Center" />
                 <TextBlock x:Name="DateText" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock x:Name="UptimeText" FontWeight="Bold" HorizontalAlignment="Center" />
             </StackPanel>
         </Grid>
     </Border>

@@ -8,7 +8,8 @@ namespace DevClock.App
     /// <summary>Windows에서 현재 연결된 모니터 목록을 읽는다.</summary>
     internal static class MonitorSource
     {
-        public static IReadOnlyList<MonitorInfo> GetMonitors()
+        /// <param name="overTaskbar">작업 표시줄 자리까지 시계를 놓을 영역에 포함할지 여부</param>
+        public static IReadOnlyList<MonitorInfo> GetMonitors(bool overTaskbar = false)
         {
             var monitors = new List<MonitorInfo>();
             NativeMethods.MonitorEnumProc callback = (handle, _, _, _) =>
@@ -21,7 +22,7 @@ namespace DevClock.App
                     monitors.Add(new MonitorInfo(
                         GetDevicePath(info.DeviceName),
                         (info.Flags & NativeMethods.MonitorInfoPrimary) != 0,
-                        info.Work.ToPixelRect(),
+                        (overTaskbar ? info.Monitor : info.Work).ToPixelRect(),
                         hasDpi ? dpi / 96.0 : 1.0)
                     {
                         Label = GetLabel(info)
