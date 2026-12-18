@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/DevClock.App/DevClock.App.csproj" />
+  <Project Path="src/DevClock.Core/DevClock.Core.csproj" />
+  <Project Path="tests/DevClock.Core.Tests/DevClock.Core.Tests.csproj" />
+</Solution>
