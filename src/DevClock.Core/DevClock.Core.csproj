@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="..\IsExternalInit.cs" />
     <Reference Include="System.Runtime.Serialization" />
   </ItemGroup>
 </Project>

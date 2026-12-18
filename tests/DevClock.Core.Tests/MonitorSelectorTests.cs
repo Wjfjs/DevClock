@@ -8,6 +8,40 @@ namespace DevClock.Core.Tests
         private static readonly Placement HomePlace = new(Corner.TopRight, 24, 24);
         private static readonly Placement Dragged = new(Corner.BottomLeft, 5, 6);
 
+        [Fact] // M3, M4, M5
+        public void 원래_모니터가_사라졌다_돌아오면_원래_위치로_복귀한다()
+        {
+            var settings = new PositionSettings { MonitorId = "sub", Home = HomePlace };
+
+            var unplugged = MonitorSelector.Select(new[] { Main }, settings.MonitorId)!;
+            Assert.Equal(new MonitorSelection(Main, true), unplugged);
+            MonitorSelector.ApplyDrag(settings, unplugged, Main, Dragged);
+
+            var restored = MonitorSelector.Select(new[] { Main, Sub }, settings.MonitorId)!;
+            Assert.Equal(new MonitorSelection(Sub, false), restored);
+            Assert.Equal(HomePlace, MonitorSelector.PlacementFor(restored, settings));
+        }
+
+        [Fact] // M6
+        public void 임시_표시_중_모니터를_고르면_그_모니터가_원래_모니터가_된다()
+        {
+            var settings = new PositionSettings { MonitorId = "unplugged", Home = HomePlace, Temporary = Dragged };
+
+            MonitorSelector.Choose(settings, "main");
+
+            var selection = MonitorSelector.Select(new[] { Main }, settings.MonitorId)!;
+            Assert.False(selection.IsTemporary);
+            Assert.Equal(HomePlace, MonitorSelector.PlacementFor(selection, settings));
+        }
+
+        [Fact] // M10
+        public void 관계없는_모니터가_연결되거나_빠져도_그대로_있다()
+        {
+            var before = MonitorSelector.Select(new[] { Main, Sub }, "sub");
+
+            Assert.Equal(before, MonitorSelector.Select(new[] { Third, Main, Sub }, "sub"));
+        }
+
         [Fact] // M1
         public void 자동이면_주_모니터가_아닌_첫_번째_모니터를_고른다() =>
             Assert.Equal(new MonitorSelection(Sub, false),

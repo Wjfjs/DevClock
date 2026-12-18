@@ -42,6 +42,23 @@ namespace DevClock.Core.Tests
         public void 초를_켜면_초까지_표시한다(TimeFormat format, string expected) =>
             Assert.Equal(expected, Format("15:05:09", format, PeriodLabel.Korean, seconds: true));
 
+        [Theory]
+        [InlineData(true, true, "12월 18일 (금)")] // F10
+        [InlineData(true, false, "12월 18일")]     // F11
+        [InlineData(false, true, "금요일")]
+        [InlineData(false, false, null)]
+        public void 날짜와_요일을_설정대로_표시한다(bool date, bool weekday, string? expected) =>
+            Assert.Equal(expected, TimeFormatter.FormatDate(
+                new DateTime(2026, 12, 18), new TimeSettings { ShowDate = date, ShowWeekday = weekday }));
+
+        [Theory]
+        [InlineData(20, "일요일")]
+        [InlineData(21, "월요일")]
+        [InlineData(26, "토요일")]
+        public void 요일을_올바르게_표시한다(int day, string expected) =>
+            Assert.Equal(expected, TimeFormatter.FormatDate(
+                new DateTime(2026, 12, day), new TimeSettings { ShowWeekday = true }));
+
         [Theory] // F9
         [InlineData("en-US")]
         [InlineData("fi-FI")] // 시각 구분 기호가 점(.)인 언어

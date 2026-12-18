@@ -12,14 +12,16 @@ namespace DevClock.Core.Tests
         {
             var saved = new AppSettings
             {
-                Time = { Format = TimeFormat.Hour24, PeriodLabel = PeriodLabel.English, ShowSeconds = true },
-                Look = { FontSize = 120, Background = true },
+                Time = { Format = TimeFormat.Hour24, PeriodLabel = PeriodLabel.English, ShowSeconds = true,
+                    ShowDate = true, ShowWeekday = true },
+                Look = { FontSize = 120, Background = true, Opacity = 70, TextColor = "#FFCC00" },
                 Position =
                 {
                     MonitorId = @"\\?\DISPLAY#""모니터""#1",
                     Home = new Placement(Corner.BottomLeft, 12.5, 0),
                     Temporary = new Placement(Corner.TopLeft, 1, 2),
-                    Locked = true
+                    Locked = true,
+                    Snap = false
                 }
             };
 
@@ -34,6 +36,11 @@ namespace DevClock.Core.Tests
             Assert.Equal(saved.Position.Home, read.Position.Home);
             Assert.Equal(saved.Position.Temporary, read.Position.Temporary);
             Assert.True(read.Position.Locked);
+            Assert.False(read.Position.Snap);
+            Assert.True(read.Time.ShowDate);
+            Assert.True(read.Time.ShowWeekday);
+            Assert.Equal(70, read.Look.Opacity);
+            Assert.Equal("#FFCC00", read.Look.TextColor);
         }
 
         [Fact]
@@ -61,6 +68,41 @@ namespace DevClock.Core.Tests
         [InlineData("301", 48)]
         public void 글자_크기가_범위를_벗어나면_기본값을_쓴다(string size, int expected) =>
             Assert.Equal(expected, Read("{\"look\":{\"fontSize\":" + size + "}}").Look.FontSize);
+
+        [Theory] // S4
+        [InlineData("19", 100)]
+        [InlineData("20", 20)]
+        [InlineData("100", 100)]
+        [InlineData("101", 100)]
+        public void 투명도가_범위를_벗어나면_기본값을_쓴다(string opacity, int expected) =>
+            Assert.Equal(expected, Read("{\"look\":{\"opacity\":" + opacity + "}}").Look.Opacity);
+
+        [Theory]
+        [InlineData("\"red\"")]
+        [InlineData("\"#12345\"")]
+        [InlineData("\"#GGGGGG\"")]
+        [InlineData("123456")]
+        public void 글자색이_잘못되면_기본_색을_쓴다(string color) =>
+            Assert.Null(Read("{\"look\":{\"textColor\":" + color + "}}").Look.TextColor);
+
+        [Fact]
+        public void 이전_버전_파일에_모서리_맞춤이_없으면_켜진_것으로_읽는다() =>
+            Assert.True(Read("{\"position\":{\"locked\":true}}").Position.Snap);
+
+        [Fact] // S13
+        public void 초기화하면_모든_값이_기본값이_된다()
+        {
+            var settings = new AppSettings
+            {
+                Time = { Format = TimeFormat.Hour24, ShowDate = true },
+                Look = { FontSize = 100, Opacity = 50, TextColor = "#000000" },
+                Position = { MonitorId = "sub", Locked = true, Snap = false }
+            };
+
+            settings.Reset();
+
+            Assert.Equal(SettingsJson.Write(new AppSettings()), SettingsJson.Write(settings));
+        }
 
         [Theory] // S5
         [InlineData("{\"time\":{\"format\":\"99h\",\"showSeconds\":true},\"look\":{\"fontSize\":60}}")]

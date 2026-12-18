@@ -31,6 +31,10 @@ namespace DevClock.Core
         public static Placement PlacementFor(MonitorSelection selection, PositionSettings settings) =>
             selection.IsTemporary ? settings.Temporary ?? settings.Home : settings.Home;
 
+        /// <param name="monitorId">null이면 자동</param>
+        public static void Choose(PositionSettings settings, string? monitorId) =>
+            settings.MonitorId = monitorId;
+
         public static void ApplyDrag(
             PositionSettings settings, MonitorSelection from, MonitorInfo to, Placement placement)
         {

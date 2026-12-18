@@ -21,5 +21,29 @@ namespace DevClock.App
         public const string FontSize = "크기";
         public const string Background = "반투명 배경";
         public const string PositionGroup = "위치";
+
+        public const string ShowDate = "날짜 표시";
+        public const string ShowWeekday = "요일 표시";
+        public const string Opacity = "투명도";
+        public const string TextColor = "글자색";
+        public const string TextColorHint = "#RRGGBB 형식으로 입력하세요. 예: #FFCC00";
+        public const string Monitor = "모니터";
+        public const string MonitorAuto = "자동 (서브 모니터 우선)";
+        public const string MonitorMissing = "연결되지 않은 모니터";
+        public const string Snap = "화면 가장자리에 맞춤";
+        public const string BehaviorGroup = "동작";
+        public const string AutoStart = "Windows 시작 시 자동 실행";
+        public const string InfoGroup = "정보";
+        public const string OpenLogs = "로그 폴더 열기";
+        public const string Reset = "설정 초기화";
+        public const string ResetQuestion =
+            "모든 설정을 기본값으로 되돌릴까요?\n시계 위치도 처음 자리로 돌아갑니다. 자동 실행은 바뀌지 않습니다.";
+        public const string AutoStartFailed = "자동 실행 설정을 바꾸지 못했습니다. 자세한 내용은 로그에 있습니다.";
+        public const string SaveFailed = "설정을 저장하지 못했습니다. 시계는 계속 동작합니다.";
+
+        public static string Version(string version) => "버전 " + version;
+
+        public static string MonitorLabel(string number, int width, int height, bool isPrimary) =>
+            number + "번 모니터 (" + width + "×" + height + (isPrimary ? ", 주 모니터)" : ")");
     }
 }

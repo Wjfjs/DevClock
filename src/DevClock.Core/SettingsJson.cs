@@ -47,15 +47,20 @@ namespace DevClock.Core
                 Object("time",
                     Text("format", Formats[time.Format]),
                     Text("periodLabel", Labels[time.PeriodLabel]),
-                    Flag("showSeconds", time.ShowSeconds)),
+                    Flag("showSeconds", time.ShowSeconds),
+                    Flag("showDate", time.ShowDate),
+                    Flag("showWeekday", time.ShowWeekday)),
                 Object("look",
                     Number("fontSize", look.FontSize),
+                    Number("opacity", look.Opacity),
+                    Text("textColor", look.TextColor),
                     Flag("background", look.Background)),
                 Object("position",
                     Text("monitor", position.MonitorId),
                     PlacementObject("home", position.Home),
                     PlacementObject("temporary", position.Temporary),
-                    Flag("locked", position.Locked)));
+                    Flag("locked", position.Locked),
+                    Flag("snap", position.Snap)));
 
             using var stream = new MemoryStream();
             using (var writer = JsonReaderWriterFactory.CreateJsonWriter(stream, new UTF8Encoding(false), false, true))
@@ -79,11 +84,17 @@ namespace DevClock.Core
                 {
                     Format = ReadChoice(time, "format", Formats, TimeFormat.Hour12),
                     PeriodLabel = ReadChoice(time, "periodLabel", Labels, PeriodLabel.Korean),
-                    ShowSeconds = ReadFlag(time, "showSeconds")
+                    ShowSeconds = ReadFlag(time, "showSeconds"),
+                    ShowDate = ReadFlag(time, "showDate"),
+                    ShowWeekday = ReadFlag(time, "showWeekday")
                 },
                 Look =
                 {
-                    FontSize = ReadFontSize(look),
+                    FontSize = ReadInteger(look, "fontSize",
+                        LookSettings.MinFontSize, LookSettings.MaxFontSize, LookSettings.DefaultFontSize),
+                    Opacity = ReadInteger(look, "opacity",
+                        LookSettings.MinOpacity, LookSettings.MaxOpacity, LookSettings.MaxOpacity),
+                    TextColor = ReadTextColor(look),
                     Background = ReadFlag(look, "background")
                 },
                 Position =
@@ -91,7 +102,8 @@ namespace DevClock.Core
                     MonitorId = ReadText(position, "monitor"),
                     Home = ReadPlacement(position, "home") ?? Placement.Default,
                     Temporary = ReadPlacement(position, "temporary"),
-                    Locked = ReadFlag(position, "locked")
+                    Locked = ReadFlag(position, "locked"),
+                    Snap = ReadFlag(position, "snap", fallback: true)
                 }
             };
         }
@@ -140,7 +152,14 @@ namespace DevClock.Core
 
         private static string? ReadText(XElement? parent, string name) => ReadValue(parent, name, "string");
 
-        private static bool ReadFlag(XElement? parent, string name) => ReadValue(parent, name, "boolean") == "true";
+        private static bool ReadFlag(XElement? parent, string name, bool fallback = false) =>
+            ReadValue(parent, name, "boolean") is string value ? value == "true" : fallback;
+
+        private static string? ReadTextColor(XElement? look)
+        {
+            var color = ReadText(look, "textColor");
+            return TextColor.IsValid(color) ? color : null;
+        }
 
         private static double? ReadNumber(XElement? parent, string name) =>
             double.TryParse(ReadValue(parent, name, "number"), NumberStyles.Float, CultureInfo.InvariantCulture,
@@ -155,10 +174,8 @@ namespace DevClock.Core
             return choices.Where(c => c.Value == text).Select(c => (T?)c.Key).FirstOrDefault() ?? fallback;
         }
 
-        private static int ReadFontSize(XElement? look) =>
-            ReadNumber(look, "fontSize") is double size and >= LookSettings.MinFontSize and <= LookSettings.MaxFontSize
-                ? (int)size
-                : LookSettings.DefaultFontSize;
+        private static int ReadInteger(XElement? parent, string name, int min, int max, int fallback) =>
+            ReadNumber(parent, name) is double value && value >= min && value <= max ? (int)value : fallback;
 
         private static Placement? ReadPlacement(XElement? position, string name)
         {

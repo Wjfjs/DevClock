@@ -3,41 +3,110 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:DevClock.App"
         Title="{x:Static app:Strings.SettingsTitle}"
-        Width="360" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Width="400" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI, Malgun Gothic" FontSize="13">
-    <StackPanel Margin="16">
-        <GroupBox Header="{x:Static app:Strings.TimeGroup}" Padding="10">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="Hour12" Content="{x:Static app:Strings.Hour12}" Margin="0,0,20,0" Checked="OnChanged" />
-                    <RadioButton x:Name="Hour24" Content="{x:Static app:Strings.Hour24}" Checked="OnChanged" />
-                </StackPanel>
-                <StackPanel IsEnabled="{Binding IsChecked, ElementName=Hour12}" Margin="0,12,0,0">
-                    <TextBlock Text="{x:Static app:Strings.PeriodLabel}" Margin="0,0,0,6" />
+    <Window.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="Width" Value="60" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="RowValue" TargetType="TextBlock">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="DockPanel.Dock" Value="Right" />
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="TickFrequency" Value="1" />
+            <Setter Property="IsSnapToTickEnabled" Value="True" />
+            <Setter Property="SmallChange" Value="1" />
+            <Setter Property="LargeChange" Value="10" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+    <!-- 화면이 작은 PC에서도 모든 항목을 볼 수 있게 한다. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,12,16,6">
+            <GroupBox Header="{x:Static app:Strings.TimeGroup}">
+                <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="PeriodKorean" GroupName="Period" Content="{x:Static app:Strings.PeriodKorean}" Margin="0,0,16,0" Checked="OnChanged" />
-                        <RadioButton x:Name="PeriodEnglish" GroupName="Period" Content="{x:Static app:Strings.PeriodEnglish}" Margin="0,0,16,0" Checked="OnChanged" />
-                        <RadioButton x:Name="PeriodNone" GroupName="Period" Content="{x:Static app:Strings.PeriodNone}" Checked="OnChanged" />
+                        <RadioButton x:Name="Hour12" Content="{x:Static app:Strings.Hour12}" Margin="0,0,20,0" Checked="OnChanged" />
+                        <RadioButton x:Name="Hour24" Content="{x:Static app:Strings.Hour24}" Checked="OnChanged" />
+                    </StackPanel>
+                    <StackPanel IsEnabled="{Binding IsChecked, ElementName=Hour12}" Margin="0,10,0,0">
+                        <TextBlock Text="{x:Static app:Strings.PeriodLabel}" Margin="0,0,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="PeriodKorean" GroupName="Period" Content="{x:Static app:Strings.PeriodKorean}" Margin="0,0,16,0" Checked="OnChanged" />
+                            <RadioButton x:Name="PeriodEnglish" GroupName="Period" Content="{x:Static app:Strings.PeriodEnglish}" Margin="0,0,16,0" Checked="OnChanged" />
+                            <RadioButton x:Name="PeriodNone" GroupName="Period" Content="{x:Static app:Strings.PeriodNone}" Checked="OnChanged" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <CheckBox x:Name="ShowSeconds" Content="{x:Static app:Strings.ShowSeconds}" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
+                        <CheckBox x:Name="ShowDate" Content="{x:Static app:Strings.ShowDate}" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
+                        <CheckBox x:Name="ShowWeekday" Content="{x:Static app:Strings.ShowWeekday}" Checked="OnChanged" Unchecked="OnChanged" />
                     </StackPanel>
                 </StackPanel>
-                <CheckBox x:Name="ShowSeconds" Content="{x:Static app:Strings.ShowSeconds}" Margin="0,12,0,0" Checked="OnChanged" Unchecked="OnChanged" />
-            </StackPanel>
-        </GroupBox>
-        <GroupBox Header="{x:Static app:Strings.LookGroup}" Padding="10" Margin="0,12,0,0">
-            <StackPanel>
+            </GroupBox>
+            <GroupBox Header="{x:Static app:Strings.LookGroup}">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock Text="{x:Static app:Strings.FontSize}" Style="{StaticResource RowLabel}" />
+                        <TextBlock Text="{Binding Value, ElementName=FontSizeSlider}" Style="{StaticResource RowValue}" />
+                        <Slider x:Name="FontSizeSlider" AutomationProperties.Name="{x:Static app:Strings.FontSize}" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="{x:Static app:Strings.Opacity}" Style="{StaticResource RowLabel}" />
+                        <TextBlock Text="{Binding Value, ElementName=OpacitySlider, StringFormat={}{0}%}" Style="{StaticResource RowValue}" />
+                        <Slider x:Name="OpacitySlider" AutomationProperties.Name="{x:Static app:Strings.Opacity}" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="{x:Static app:Strings.TextColor}" Style="{StaticResource RowLabel}" />
+                        <TextBox x:Name="ColorBox" DockPanel.Dock="Right" Width="76" MaxLength="7" Margin="8,0,0,0"
+                                 VerticalContentAlignment="Center" AutomationProperties.Name="{x:Static app:Strings.TextColorHint}"
+                                 ToolTip="{x:Static app:Strings.TextColorHint}" TextChanged="OnColorTyped" />
+                        <ComboBox x:Name="ColorList" AutomationProperties.Name="{x:Static app:Strings.TextColor}"
+                                  TextSearch.TextPath="Name" SelectionChanged="OnColorPicked">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="14" Height="14" Margin="0,0,8,0" BorderBrush="Gray" BorderThickness="1" Background="{Binding Hex}" />
+                                        <TextBlock Text="{Binding Name}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </DockPanel>
+                    <CheckBox x:Name="BackgroundBox" Content="{x:Static app:Strings.Background}" Margin="0,10,0,0" Checked="OnChanged" Unchecked="OnChanged" />
+                </StackPanel>
+            </GroupBox>
+            <GroupBox Header="{x:Static app:Strings.PositionGroup}">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock Text="{x:Static app:Strings.Monitor}" Style="{StaticResource RowLabel}" />
+                        <ComboBox x:Name="MonitorList" AutomationProperties.Name="{x:Static app:Strings.Monitor}"
+                                  DisplayMemberPath="Label" SelectionChanged="OnMonitorPicked" />
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <CheckBox x:Name="SnapBox" Content="{x:Static app:Strings.Snap}" Margin="0,0,16,0" Checked="OnChanged" Unchecked="OnChanged" />
+                        <CheckBox x:Name="LockedBox" Content="{x:Static app:Strings.MenuLock}" Checked="OnChanged" Unchecked="OnChanged" />
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+            <GroupBox Header="{x:Static app:Strings.BehaviorGroup}">
+                <CheckBox x:Name="AutoStartBox" Content="{x:Static app:Strings.AutoStart}" Checked="OnAutoStartChanged" Unchecked="OnAutoStartChanged" />
+            </GroupBox>
+            <GroupBox Header="{x:Static app:Strings.InfoGroup}">
                 <DockPanel>
-                    <TextBlock Text="{x:Static app:Strings.FontSize}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=FontSizeSlider}" Width="32"
-                               TextAlignment="Right" VerticalAlignment="Center" />
-                    <Slider x:Name="FontSizeSlider" AutomationProperties.Name="{x:Static app:Strings.FontSize}"
-                            TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
-                            ValueChanged="OnFontSizeChanged" />
+                    <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.Reset}" Padding="10,3" Margin="8,0,0,0" Click="OnResetClick" />
+                    <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.OpenLogs}" Padding="10,3" Click="OnOpenLogsClick" />
+                    <TextBlock x:Name="VersionText" VerticalAlignment="Center" />
                 </DockPanel>
-                <CheckBox x:Name="BackgroundBox" Content="{x:Static app:Strings.Background}" Margin="0,12,0,0" Checked="OnChanged" Unchecked="OnChanged" />
-            </StackPanel>
-        </GroupBox>
-        <GroupBox Header="{x:Static app:Strings.PositionGroup}" Padding="10" Margin="0,12,0,0">
-            <CheckBox x:Name="LockedBox" Content="{x:Static app:Strings.MenuLock}" Checked="OnChanged" Unchecked="OnChanged" />
-        </GroupBox>
-    </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
 </Window>

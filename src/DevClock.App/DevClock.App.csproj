@@ -3,9 +3,14 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>DevClock</AssemblyName>
     <UseWPF>true</UseWPF>
+    <!-- 트레이 아이콘에만 쓴다. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>DevClock.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\IsExternalInit.cs" />
+    <EmbeddedResource Include="DevClock.ico" LogicalName="DevClock.ico" />
     <ProjectReference Include="..\DevClock.Core\DevClock.Core.csproj" />
   </ItemGroup>
 </Project>

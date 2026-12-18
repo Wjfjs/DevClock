@@ -9,5 +9,7 @@ namespace DevClock.Core
         public TimeFormat Format { get; set; } = TimeFormat.Hour12;
         public PeriodLabel PeriodLabel { get; set; } = PeriodLabel.Korean;
         public bool ShowSeconds { get; set; }
+        public bool ShowDate { get; set; }
+        public bool ShowWeekday { get; set; }
     }
 }

@@ -23,11 +23,6 @@ namespace DevClock.Core.Tests
             }
         }
 
-        private sealed class FakeClock : IElapsedClock
-        {
-            public TimeSpan Elapsed { get; set; }
-        }
-
         private readonly FakeFile _file = new();
         private readonly FakeClock _clock = new();
         private readonly AppSettings _settings = new();

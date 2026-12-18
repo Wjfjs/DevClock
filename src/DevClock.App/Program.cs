@@ -14,8 +14,9 @@ namespace DevClock.App
         [STAThread]
         private static void Main()
         {
-            var log = new ErrorLog(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevClock", "logs"));
+            var logFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevClock", "logs");
+            var log = new ErrorLog(logFolder);
             Action<Exception> onError = error => log.Write(DateTime.Now, error);
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             {
@@ -30,7 +31,7 @@ namespace DevClock.App
                 return;
             }
 
-            new ClockApp(showSettings, onError).Run();
+            new ClockApp(showSettings, logFolder, onError).Run();
         }
     }
 }

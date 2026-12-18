@@ -54,6 +54,15 @@ namespace DevClock.Core.Tests
             Assert.Equal(new PixelPoint(1920, -360),
                 PositionCalculator.Locate(Sub, Placement.Default, new PixelSize(3000, 2000)));
 
+        [Theory] // P10
+        [InlineData(16, 100, 0, 100)]
+        [InlineData(17, 100, 17, 100)]
+        [InlineData(100, 5, 100, 0)]
+        [InlineData(3, 4, 0, 0)]
+        public void 가장자리에_가까우면_붙인다(double x, double y, double expectedX, double expectedY) =>
+            Assert.Equal(new Placement(Corner.BottomRight, expectedX, expectedY),
+                PositionCalculator.Snap(new Placement(Corner.BottomRight, x, y)));
+
         [Fact] // P7
         public void 배율이_높으면_거리도_같은_비율로_늘린다() =>
             Assert.Equal(new PixelPoint(4144, -324),

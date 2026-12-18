@@ -22,13 +22,24 @@ namespace DevClock.App
                         GetDevicePath(info.DeviceName),
                         (info.Flags & NativeMethods.MonitorInfoPrimary) != 0,
                         info.Work.ToPixelRect(),
-                        hasDpi ? dpi / 96.0 : 1.0));
+                        hasDpi ? dpi / 96.0 : 1.0)
+                    {
+                        Label = GetLabel(info)
+                    });
                 }
                 return true;
             };
             NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, callback, IntPtr.Zero);
             GC.KeepAlive(callback);
             return monitors;
+        }
+
+        private static string GetLabel(NativeMethods.MonitorInfoEx info)
+        {
+            var bounds = info.Monitor.ToPixelRect();
+            return Strings.MonitorLabel(
+                info.DeviceName.Replace(@"\\.\DISPLAY", ""), bounds.Width, bounds.Height,
+                (info.Flags & NativeMethods.MonitorInfoPrimary) != 0);
         }
 
         // "\\.\DISPLAY2" 같은 번호는 바뀔 수 있어 모니터 장치의 고유 경로를 쓴다.

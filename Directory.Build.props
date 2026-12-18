@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- 앱, 설치 파일, Git 태그가 함께 쓰는 버전 번호 -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>DevClock</Product>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>12</LangVersion>

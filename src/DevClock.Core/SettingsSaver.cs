@@ -9,9 +9,8 @@ namespace DevClock.Core
 
         private readonly AppSettings _settings;
         private readonly ISettingsFile _file;
-        private readonly IElapsedClock _clock;
+        private readonly Debouncer _debouncer;
         private readonly Action<Exception> _onError;
-        private TimeSpan? _due;
         private bool _unsaved;
 
         public SettingsSaver(
@@ -19,27 +18,27 @@ namespace DevClock.Core
         {
             _settings = settings;
             _file = file;
-            _clock = clock;
+            _debouncer = new Debouncer(clock, Delay);
             _onError = onError;
         }
 
-        public bool IsWaiting => _due != null;
+        public bool IsWaiting => _debouncer.IsWaiting;
 
         public void MarkChanged()
         {
             _unsaved = true;
-            _due = _clock.Elapsed + Delay;
+            _debouncer.Signal();
         }
 
         public void SaveIfDue()
         {
-            if (_clock.Elapsed >= _due) Flush();
+            if (_debouncer.TryFire()) Flush();
         }
 
         /// <summary>저장하지 않은 변경이 있으면 바로 저장한다.</summary>
         public void Flush()
         {
-            _due = null;
+            _debouncer.Cancel();
             if (!_unsaved) return;
             try
             {

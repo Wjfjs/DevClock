@@ -16,16 +16,18 @@
     </Window.ContextMenu>
     <Border x:Name="Panel" CornerRadius="8" Padding="12,4">
         <!-- 그림자를 두 번 겹쳐 흰 배경에서도 글자 윤곽이 보이게 한다. -->
-        <Grid>
+        <Grid x:Name="TextPanel">
             <Grid.Effect>
-                <DropShadowEffect Color="Black" BlurRadius="5" ShadowDepth="0" Opacity="1" />
+                <DropShadowEffect x:Name="OuterShadow" BlurRadius="5" ShadowDepth="0" Opacity="1" />
             </Grid.Effect>
-            <!-- 시각이 바뀌어도 시계가 흔들리지 않도록 숫자 폭이 모두 같은 Bold를 쓴다. SemiBold는 폭이 서로 다르다. -->
-            <TextBlock x:Name="TimeText" Foreground="White" FontWeight="Bold">
-                <TextBlock.Effect>
-                    <DropShadowEffect Color="Black" BlurRadius="5" ShadowDepth="0" Opacity="1" />
-                </TextBlock.Effect>
-            </TextBlock>
+            <StackPanel>
+                <StackPanel.Effect>
+                    <DropShadowEffect x:Name="InnerShadow" BlurRadius="5" ShadowDepth="0" Opacity="1" />
+                </StackPanel.Effect>
+                <!-- 시각이 바뀌어도 시계가 흔들리지 않도록 숫자 폭이 모두 같은 Bold를 쓴다. SemiBold는 폭이 서로 다르다. -->
+                <TextBlock x:Name="TimeText" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock x:Name="DateText" FontWeight="Bold" HorizontalAlignment="Center" />
+            </StackPanel>
         </Grid>
     </Border>
 </Window>

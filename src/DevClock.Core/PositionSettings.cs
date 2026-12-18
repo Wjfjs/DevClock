@@ -12,5 +12,6 @@ namespace DevClock.Core
         public Placement? Temporary { get; set; }
 
         public bool Locked { get; set; }
+        public bool Snap { get; set; } = true;
     }
 }

@@ -5,6 +5,8 @@ namespace DevClock.Core
     /// <summary>저장된 위치와 실제 화면 좌표를 서로 변환한다.</summary>
     public static class PositionCalculator
     {
+        public const double SnapDistance = 16;
+
         public static PixelPoint Locate(MonitorInfo monitor, Placement placement, PixelSize clock)
         {
             var area = monitor.WorkArea;
@@ -34,6 +36,14 @@ namespace DevClock.Core
             return new Placement(
                 corner, Math.Min(left, right) / monitor.Scale, Math.Min(top, bottom) / monitor.Scale);
         }
+
+        /// <summary>가장자리에 가까우면 붙인다.</summary>
+        public static Placement Snap(Placement placement) =>
+            placement with
+            {
+                OffsetX = placement.OffsetX <= SnapDistance ? 0 : placement.OffsetX,
+                OffsetY = placement.OffsetY <= SnapDistance ? 0 : placement.OffsetY
+            };
 
         // 시계가 작업 영역보다 크면 왼쪽 위를 맞춘다.
         private static PixelPoint KeepInside(PixelRect area, PixelSize clock, PixelPoint point) =>
