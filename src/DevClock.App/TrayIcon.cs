@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
+using DevClock.Core;
 
 namespace DevClock.App
 {
@@ -10,17 +11,23 @@ namespace DevClock.App
     {
         private readonly NotifyIcon _icon;
 
-        public TrayIcon(Func<bool> isLocked, Action openSettings, Action toggleLock, Action exit)
+        public TrayIcon(AppSettings settings, Action openSettings, Action toggleLock, Action toggleClickThrough, Action exit)
         {
             var lockItem = new MenuItem(Strings.MenuLock, (_, _) => toggleLock());
+            var clickThroughItem = new MenuItem(Strings.ClickThrough, (_, _) => toggleClickThrough());
             var menu = new ContextMenu(new[]
             {
                 new MenuItem(Strings.MenuSettings, (_, _) => openSettings()) { DefaultItem = true },
                 lockItem,
+                clickThroughItem,
                 new MenuItem("-"),
                 new MenuItem(Strings.MenuExit, (_, _) => exit())
             });
-            menu.Popup += (_, _) => lockItem.Checked = isLocked();
+            menu.Popup += (_, _) =>
+            {
+                lockItem.Checked = settings.Position.Locked;
+                clickThroughItem.Checked = settings.Behavior.ClickThrough;
+            };
 
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("DevClock.ico");
             _icon = new NotifyIcon

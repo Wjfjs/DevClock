@@ -29,6 +29,14 @@ namespace DevClock.Core
         public DigitAnimation Animation { get; set; } = DigitAnimation.None;
     }
 
+    public sealed class BehaviorSettings
+    {
+        /// <summary>시계를 클릭하면 뒤의 창이 클릭되게 할지 여부</summary>
+        public bool ClickThrough { get; set; }
+
+        public bool HideOnFullscreen { get; set; }
+    }
+
     public sealed class AppSettings
     {
         public const int CurrentSchemaVersion = 1;
@@ -36,6 +44,7 @@ namespace DevClock.Core
         public TimeSettings Time { get; set; } = new TimeSettings();
         public LookSettings Look { get; set; } = new LookSettings();
         public PositionSettings Position { get; set; } = new PositionSettings();
+        public BehaviorSettings Behavior { get; set; } = new BehaviorSettings();
 
         /// <summary>진법에 맞춰 실제로 그릴 모양. Auto는 돌려주지 않는다.</summary>
         public ClockLayout EffectiveLayout
@@ -72,12 +81,15 @@ namespace DevClock.Core
             Look.Background = theme.ShowBackground;
         }
 
-        /// <summary>이 객체를 함께 쓰는 화면들이 바로 새 값을 보도록 내용만 기본값으로 바꾼다.</summary>
-        public void Reset()
+        public void Reset() => ReplaceWith(new AppSettings());
+
+        /// <summary>이 객체를 함께 쓰는 화면들이 바로 새 값을 보도록 내용만 바꾼다.</summary>
+        public void ReplaceWith(AppSettings other)
         {
-            Time = new TimeSettings();
-            Look = new LookSettings();
-            Position = new PositionSettings();
+            Time = other.Time;
+            Look = other.Look;
+            Position = other.Position;
+            Behavior = other.Behavior;
         }
     }
 }

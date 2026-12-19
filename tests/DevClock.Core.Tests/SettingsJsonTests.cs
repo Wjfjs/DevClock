@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Xunit;
 
 namespace DevClock.Core.Tests
@@ -13,7 +14,8 @@ namespace DevClock.Core.Tests
             var saved = new AppSettings
             {
                 Time = { Format = TimeFormat.Hour24, PeriodLabel = PeriodLabel.English, ShowSeconds = true,
-                    ShowDate = true, ShowWeekday = true, ShowUptime = true, Radix = 16 },
+                    ShowDate = true, ShowWeekday = true, ShowUptime = true, Radix = 16,
+                    WorldClocks = new[] { new WorldClock("UTC", "기준"), new WorldClock("Tokyo Standard Time", "도쿄") } },
                 Look = { ThemeId = "my theme", Layout = ClockLayout.Rows, Animation = DigitAnimation.Flip, FontSize = 120, Background = true, Opacity = 70, TextColor = "#FFCC00" },
                 Position =
                 {
@@ -23,7 +25,8 @@ namespace DevClock.Core.Tests
                     Locked = true,
                     Snap = false,
                     OverTaskbar = true
-                }
+                },
+                Behavior = { ClickThrough = true, HideOnFullscreen = true }
             };
 
             var read = Read(SettingsJson.Write(saved));
@@ -46,6 +49,9 @@ namespace DevClock.Core.Tests
             Assert.Equal(16, read.Time.Radix);
             Assert.True(read.Time.ShowUptime);
             Assert.True(read.Position.OverTaskbar);
+            Assert.True(read.Behavior.ClickThrough);
+            Assert.True(read.Behavior.HideOnFullscreen);
+            Assert.Equal(saved.Time.WorldClocks, read.Time.WorldClocks);
             Assert.Equal(ClockLayout.Rows, read.Look.Layout);
             Assert.Equal(DigitAnimation.Flip, read.Look.Animation);
         }
@@ -65,6 +71,27 @@ namespace DevClock.Core.Tests
         [InlineData("{\"look\":{\"theme\":3}}")]
         public void 테마가_없거나_잘못되면_기본_테마를_쓴다(string json) =>
             Assert.Equal("default", Read(json).Look.ThemeId);
+
+        [Fact] // W9
+        public void 세계_시간은_앞의_5개만_쓴다()
+        {
+            var items = string.Join(",", Enumerable.Range(1, 6)
+                .Select(i => "{\"timeZone\":\"UTC\",\"name\":\"" + i + "\"}"));
+
+            var read = Read("{\"time\":{\"worldClocks\":[" + items + "]}}").Time.WorldClocks;
+
+            Assert.Equal(new[] { "1", "2", "3", "4", "5" }, read.Select(c => c.Name));
+        }
+
+        [Theory]
+        [InlineData("[{\"timeZone\":\"UTC\"},{\"timeZone\":\"UTC\",\"name\":\"A\"}]", 1)]
+        [InlineData("[{\"timeZone\":3,\"name\":\"A\"}]", 0)]
+        [InlineData("[{\"timeZone\":\"\",\"name\":\"A\"}]", 0)]
+        [InlineData("[{\"timeZone\":\"UTC\",\"name\":\" \"}]", 0)]
+        [InlineData("[1,\"UTC\",null]", 0)]
+        [InlineData("{\"item\":{\"timeZone\":\"UTC\",\"name\":\"A\"}}", 0)]
+        public void 잘못된_세계_시간은_그_항목만_건너뛴다(string json, int expected) =>
+            Assert.Equal(expected, Read("{\"time\":{\"worldClocks\":" + json + "}}").Time.WorldClocks.Count);
 
         [Fact] // N11
         public void 표시_모양과_애니메이션이_잘못되거나_없으면_기본값을_쓴다()
@@ -97,6 +124,8 @@ namespace DevClock.Core.Tests
         [InlineData("\"theme\": \"default\"")]
         [InlineData("\"showUptime\": false")]
         [InlineData("\"overTaskbar\": false")]
+        [InlineData("\"clickThrough\": false")]
+        [InlineData("\"hideOnFullscreen\": false")]
         [InlineData("\"layout\": \"auto\"")]
         [InlineData("\"animation\": \"none\"")]
         [InlineData("\"corner\": \"topRight\"")]

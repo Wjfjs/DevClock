@@ -76,7 +76,7 @@ namespace DevClock.App
             };
             _clock.Show();
 
-            _tray = new TrayIcon(() => _settings.Position.Locked, OpenSettings, ToggleLock, Shutdown);
+            _tray = new TrayIcon(_settings, OpenSettings, ToggleLock, ToggleClickThrough, Shutdown);
             _showSettingsWait = ThreadPool.RegisterWaitForSingleObject(
                 _showSettings, (_, _) => Dispatcher.BeginInvoke(new Action(OpenSettings)), null, Timeout.Infinite, false);
             SystemEvents.TimeChanged += OnTimeChanged;
@@ -108,6 +108,12 @@ namespace DevClock.App
         private void ToggleLock()
         {
             _settings.Position.Locked = !_settings.Position.Locked;
+            OnSettingsChanged();
+        }
+
+        private void ToggleClickThrough()
+        {
+            _settings.Behavior.ClickThrough = !_settings.Behavior.ClickThrough;
             OnSettingsChanged();
         }
 

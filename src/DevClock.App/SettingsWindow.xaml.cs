@@ -5,9 +5,11 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DevClock.Core;
+using Microsoft.Win32;
 
 namespace DevClock.App
 {
@@ -39,10 +41,18 @@ namespace DevClock.App
             new("주황색", "#FF9F0A"), new("분홍색", "#FF6B9A"), new("초록색", "#32D74B"), new("하늘색", "#64D2FF")
         };
 
+        // 자주 쓰는 도시를 먼저, 나머지 시간대는 그 아래에 보여 준다.
+        private static readonly IReadOnlyList<Choice> ZoneChoices =
+            new[] { new Choice("", Strings.AddWorldClock) }
+                .Concat(WorldClock.Cities.Select(c => new Choice(c, c.Name)))
+                .Concat(TimeZoneInfo.GetSystemTimeZones().Select(z => new Choice(WorldClock.FromZone(z), z.DisplayName)))
+                .ToList();
+
         private readonly AppSettings _settings;
         private readonly ThemeStore _themes;
         private readonly string _logFolder;
         private readonly Action<Exception> _onError;
+        private IReadOnlyList<WorldClock> _shownWorldClocks = Array.Empty<WorldClock>();
         private bool _loading;
 
         public SettingsWindow(AppSettings settings, ThemeStore themes, string logFolder, Action<Exception> onError)
@@ -61,6 +71,7 @@ namespace DevClock.App
             RadixList.ItemsSource = Radix.Supported.Select(r => new Choice(r, Strings.RadixLabel(r))).ToList();
             LayoutList.ItemsSource = LayoutChoices;
             AnimationList.ItemsSource = AnimationChoices;
+            ZoneList.ItemsSource = ZoneChoices;
             VersionText.Text = Strings.Version(Assembly.GetExecutingAssembly()
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion);
 
@@ -99,6 +110,8 @@ namespace DevClock.App
             ShowWeekday.IsChecked = time.ShowWeekday;
             ShowUptime.IsChecked = time.ShowUptime;
 
+            ShowWorldClocks();
+
             FontSizeSlider.Value = look.FontSize;
             OpacitySlider.Value = look.Opacity;
             ShowColor();
@@ -109,6 +122,8 @@ namespace DevClock.App
             SnapBox.IsChecked = position.Snap;
             LockedBox.IsChecked = position.Locked;
             OverTaskbarBox.IsChecked = position.OverTaskbar;
+            ClickThroughBox.IsChecked = _settings.Behavior.ClickThrough;
+            HideOnFullscreenBox.IsChecked = _settings.Behavior.HideOnFullscreen;
             _loading = false;
         }
 
@@ -123,6 +138,58 @@ namespace DevClock.App
 
             ThemeWarning.Text = Strings.ThemesFailed(string.Join(", ", _themes.FailedFiles));
             ThemeWarning.Visibility = _themes.FailedFiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void ShowWorldClocks()
+        {
+            var clocks = _settings.Time.WorldClocks;
+            ZoneList.SelectedIndex = 0;
+            ZoneList.IsEnabled = clocks.Count < WorldClock.MaxCount;
+            // 이름을 입력하는 중에 줄을 새로 만들면 커서를 잃으므로 달라졌을 때만 만든다.
+            if (clocks.SequenceEqual(_shownWorldClocks)) return;
+            _shownWorldClocks = clocks;
+            WorldClockRows.Children.Clear();
+            for (var i = 0; i < clocks.Count; i++) WorldClockRows.Children.Add(CreateWorldClockRow(i));
+        }
+
+        private UIElement CreateWorldClockRow(int index)
+        {
+            var clock = _shownWorldClocks[index];
+            var remove = new Button { Content = Strings.RemoveWorldClock, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(8, 0, 0, 0) };
+            remove.Click += (_, _) => SetWorldClocks(_settings.Time.WorldClocks.Where((_, i) => i != index));
+            DockPanel.SetDock(remove, Dock.Right);
+
+            var name = new TextBox
+            {
+                Text = clock.Name, MaxLength = WorldClock.MaxNameLength, Padding = new Thickness(2), ToolTip = clock.ZoneId
+            };
+            AutomationProperties.SetName(name, Strings.WorldClockName);
+            name.TextChanged += (_, _) =>
+            {
+                if (!WorldClock.IsValidName(name.Text))
+                {
+                    name.BorderBrush = Brushes.Red; // 입력 중이므로 아직 적용하지 않는다.
+                    return;
+                }
+                name.ClearValue(BorderBrushProperty);
+                var renamed = _settings.Time.WorldClocks.ToArray();
+                renamed[index] = renamed[index] with { Name = name.Text };
+                _shownWorldClocks = renamed;
+                SetWorldClocks(renamed);
+            };
+            return new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { remove, name } };
+        }
+
+        private void SetWorldClocks(IEnumerable<WorldClock> clocks)
+        {
+            _settings.Time.WorldClocks = clocks.Take(WorldClock.MaxCount).ToArray();
+            SettingsChanged?.Invoke();
+        }
+
+        private void OnZonePicked(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || (ZoneList.SelectedItem as Choice)?.Value is not WorldClock clock) return;
+            SetWorldClocks(_settings.Time.WorldClocks.Append(clock));
         }
 
         private void ShowColor()
@@ -190,6 +257,8 @@ namespace DevClock.App
             _settings.Position.Snap = SnapBox.IsChecked == true;
             _settings.Position.Locked = LockedBox.IsChecked == true;
             _settings.Position.OverTaskbar = OverTaskbarBox.IsChecked == true;
+            _settings.Behavior.ClickThrough = ClickThroughBox.IsChecked == true;
+            _settings.Behavior.HideOnFullscreen = HideOnFullscreenBox.IsChecked == true;
             SettingsChanged?.Invoke();
         }
 
@@ -270,6 +339,53 @@ namespace DevClock.App
             if (answer != MessageBoxResult.Yes) return;
             _settings.Reset();
             SettingsChanged?.Invoke();
+        }
+
+        private void OnExportClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new SaveFileDialog { Filter = Strings.FileFilter, FileName = Strings.ExportFileName };
+            if (dialog.ShowDialog(this) == true) Export(dialog.FileName);
+        }
+
+        private void OnImportClick(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog { Filter = Strings.FileFilter };
+            if (dialog.ShowDialog(this) != true) return;
+            var answer = MessageBox.Show(this, Strings.ImportQuestion, Strings.Import,
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer == MessageBoxResult.Yes) Import(dialog.FileName);
+        }
+
+        private void Export(string path)
+        {
+            try
+            {
+                File.WriteAllText(path, SettingsJson.Write(_settings));
+            }
+            catch (Exception error)
+            {
+                ShowFailure(Strings.ExportFailed, error);
+            }
+        }
+
+        private void Import(string path)
+        {
+            try
+            {
+                SettingsTransfer.Import(File.ReadAllText(path), _settings);
+            }
+            catch (Exception error)
+            {
+                ShowFailure(Strings.ImportFailed, error);
+                return;
+            }
+            SettingsChanged?.Invoke();
+        }
+
+        private void ShowFailure(string message, Exception error)
+        {
+            _onError(error);
+            MessageBox.Show(this, message + "\n" + error.Message, Strings.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private void OnOpenLogsClick(object sender, RoutedEventArgs e) => OpenFolder(_logFolder);

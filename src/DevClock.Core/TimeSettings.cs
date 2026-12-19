@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace DevClock.Core
 {
     public enum TimeFormat { Hour12, Hour24 }
@@ -18,5 +21,7 @@ namespace DevClock.Core
 
         /// <summary>마지막으로 전원을 켠 뒤의 시간</summary>
         public bool ShowUptime { get; set; }
+
+        public IReadOnlyList<WorldClock> WorldClocks { get; set; } = Array.Empty<WorldClock>();
     }
 }

@@ -26,6 +26,7 @@
                 </StackPanel.Effect>
                 <app:ClockFaceView x:Name="FaceView" HorizontalAlignment="Center" />
                 <TextBlock x:Name="DateText" HorizontalAlignment="Center" />
+                <TextBlock x:Name="WorldText" HorizontalAlignment="Center" TextAlignment="Center" />
                 <TextBlock x:Name="UptimeText" HorizontalAlignment="Center" />
             </StackPanel>
         </Grid>

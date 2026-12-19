@@ -32,6 +32,7 @@ namespace DevClock.App
         private MonitorSelection? _selection;
         private PixelPoint? _grabOffset;
         private TaskbarWatcher? _taskbarWatcher;
+        private FullscreenWatcher? _fullscreenWatcher;
 
         // 전원을 켠 뒤의 시간에서 Windows의 경과 시간을 뺀 값. 한 번만 구하고, PC 시각이 바뀌어도 영향을 받지 않는다.
         private TimeSpan? _powerOnOffset;
@@ -47,6 +48,7 @@ namespace DevClock.App
             {
                 _timer.Stop();
                 _taskbarWatcher?.Dispose();
+                _fullscreenWatcher?.Dispose();
             };
             ApplySettings();
         }
@@ -60,7 +62,7 @@ namespace DevClock.App
         public void ApplySettings()
         {
             var look = _settings.Look;
-            DateText.FontSize = UptimeText.FontSize = look.FontSize * DateSizeRatio;
+            DateText.FontSize = WorldText.FontSize = UptimeText.FontSize = look.FontSize * DateSizeRatio;
 
             var theme = _themes.Find(look.ThemeId);
             TextElement.SetFontFamily(TextPanel, new FontFamily(theme.Font + FallbackFonts));
@@ -72,7 +74,7 @@ namespace DevClock.App
             var isDark = TextColor.IsDark(textColor);
             var color = ToColor(textColor);
             var ink = new SolidColorBrush(color);
-            DateText.Foreground = UptimeText.Foreground = ink;
+            DateText.Foreground = WorldText.Foreground = UptimeText.Foreground = ink;
             OuterShadow.Color = InnerShadow.Color = isDark ? Colors.White : Colors.Black;
             FaceView.Configure(_settings, ink, new SolidColorBrush(GetCardColor(theme, color, isDark)));
 
@@ -87,7 +89,7 @@ namespace DevClock.App
             LockItem.IsChecked = _settings.Position.Locked;
             RefreshTime();
             PlaceWindow();
-            WatchTaskbar();
+            ApplyBehavior();
         }
 
         private static Color ToColor(string hex) => (Color)ColorConverter.ConvertFromString(hex);
@@ -103,9 +105,34 @@ namespace DevClock.App
             return Color.FromRgb(Mix(back.R, text.R), Mix(back.G, text.G), Mix(back.B, text.B));
         }
 
+        private void ApplyBehavior()
+        {
+            if (_handle == IntPtr.Zero) return; // 창이 만들어지면 다시 호출된다.
+            NativeMethods.SetClickThrough(_handle, _settings.Behavior.ClickThrough);
+            WatchTaskbar();
+            WatchFullscreen();
+        }
+
+        private void WatchFullscreen()
+        {
+            if (_settings.Behavior.HideOnFullscreen == (_fullscreenWatcher != null)) return;
+            _fullscreenWatcher?.Dispose();
+            _fullscreenWatcher = _settings.Behavior.HideOnFullscreen
+                ? new FullscreenWatcher(_handle, isFullscreen => SetHidden(isFullscreen))
+                : null;
+            if (_fullscreenWatcher == null) SetHidden(false);
+        }
+
+        private void SetHidden(bool hidden)
+        {
+            var visibility = hidden ? Visibility.Hidden : Visibility.Visible;
+            // 처음 표시되는 중에 다시 표시하면 오류가 나므로 달라졌을 때만 바꾼다.
+            if (IsLoaded && Visibility != visibility) Visibility = visibility;
+        }
+
         private void WatchTaskbar()
         {
-            if (_handle == IntPtr.Zero || _settings.Position.OverTaskbar == (_taskbarWatcher != null)) return;
+            if (_settings.Position.OverTaskbar == (_taskbarWatcher != null)) return;
             _taskbarWatcher?.Dispose();
             _taskbarWatcher = _settings.Position.OverTaskbar ? new TaskbarWatcher(_handle) : null;
         }
@@ -126,6 +153,9 @@ namespace DevClock.App
             FaceView.Show(ClockFace.Create(now, _settings.Time), animate);
             DateText.Text = date;
             DateText.Visibility = date == null ? Visibility.Collapsed : Visibility.Visible;
+            var world = WorldClock.Format(now.ToUniversalTime(), TimeZoneInfo.Local, _settings.Time);
+            WorldText.Text = string.Join("\n", world);
+            WorldText.Visibility = world.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             ShowUptime();
             _taskbarWatcher?.Check(); // 신호를 놓친 경우에도 다음 갱신 때는 다시 보이게 한다.
             _timer.Interval = RefreshSchedule.UntilNext(now, _settings.Time.ShowSeconds);
@@ -164,7 +194,7 @@ namespace DevClock.App
             // WPF의 SizeChanged는 실제 창 크기가 바뀌기 전에 올 수 있어 Windows 메시지를 기준으로 한다.
             HwndSource.FromHwnd(_handle)!.AddHook(OnWindowMessage);
             PlaceWindow();
-            WatchTaskbar();
+            ApplyBehavior();
         }
 
         private IntPtr OnWindowMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)

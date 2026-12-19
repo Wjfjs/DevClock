@@ -57,6 +57,7 @@ namespace DevClock.Core
             var time = settings.Time;
             var look = settings.Look;
             var position = settings.Position;
+            var behavior = settings.Behavior;
 
             var root = Object("root",
                 Number("schemaVersion", AppSettings.CurrentSchemaVersion),
@@ -67,7 +68,9 @@ namespace DevClock.Core
                     Flag("showSeconds", time.ShowSeconds),
                     Flag("showDate", time.ShowDate),
                     Flag("showWeekday", time.ShowWeekday),
-                    Flag("showUptime", time.ShowUptime)),
+                    Flag("showUptime", time.ShowUptime),
+                    Item("worldClocks", "array", time.WorldClocks.Select(c =>
+                        Object("item", Text("timeZone", c.ZoneId), Text("name", c.Name))))),
                 Object("look",
                     Text("theme", look.ThemeId),
                     Number("fontSize", look.FontSize),
@@ -82,7 +85,10 @@ namespace DevClock.Core
                     PlacementObject("temporary", position.Temporary),
                     Flag("locked", position.Locked),
                     Flag("snap", position.Snap),
-                    Flag("overTaskbar", position.OverTaskbar)));
+                    Flag("overTaskbar", position.OverTaskbar)),
+                Object("behavior",
+                    Flag("clickThrough", behavior.ClickThrough),
+                    Flag("hideOnFullscreen", behavior.HideOnFullscreen)));
 
             using var stream = new MemoryStream();
             using (var writer = JsonReaderWriterFactory.CreateJsonWriter(stream, new UTF8Encoding(false), false, true))
@@ -98,6 +104,7 @@ namespace DevClock.Core
             var time = root.Element("time");
             var look = root.Element("look");
             var position = root.Element("position");
+            var behavior = root.Element("behavior");
 
             isNewer = ReadNumber(root, "schemaVersion") > AppSettings.CurrentSchemaVersion;
             return new AppSettings
@@ -110,7 +117,8 @@ namespace DevClock.Core
                     ShowSeconds = ReadFlag(time, "showSeconds"),
                     ShowDate = ReadFlag(time, "showDate"),
                     ShowWeekday = ReadFlag(time, "showWeekday"),
-                    ShowUptime = ReadFlag(time, "showUptime")
+                    ShowUptime = ReadFlag(time, "showUptime"),
+                    WorldClocks = ReadWorldClocks(time)
                 },
                 Look =
                 {
@@ -132,6 +140,11 @@ namespace DevClock.Core
                     Locked = ReadFlag(position, "locked"),
                     Snap = ReadFlag(position, "snap", fallback: true),
                     OverTaskbar = ReadFlag(position, "overTaskbar")
+                },
+                Behavior =
+                {
+                    ClickThrough = ReadFlag(behavior, "clickThrough"),
+                    HideOnFullscreen = ReadFlag(behavior, "hideOnFullscreen")
                 }
             };
         }
@@ -187,6 +200,17 @@ namespace DevClock.Core
         {
             var color = ReadText(look, "textColor");
             return TextColor.IsValid(color) ? color : null;
+        }
+
+        private static IReadOnlyList<WorldClock> ReadWorldClocks(XElement? time)
+        {
+            var list = time?.Element("worldClocks");
+            if (TypeOf(list) != "array") return Array.Empty<WorldClock>();
+            return list!.Elements()
+                .Select(item => new WorldClock(ReadText(item, "timeZone") ?? "", ReadText(item, "name") ?? ""))
+                .Where(c => c.ZoneId.Length > 0 && WorldClock.IsValidName(c.Name))
+                .Take(WorldClock.MaxCount)
+                .ToArray();
         }
 
         private static int ReadRadix(XElement? time)
