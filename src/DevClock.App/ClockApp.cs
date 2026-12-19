@@ -16,6 +16,7 @@ namespace DevClock.App
         private static readonly TimeSpan MonitorDelay = TimeSpan.FromSeconds(1);
 
         private readonly EventWaitHandle _showSettings;
+        private readonly EventWaitHandle _exit;
         private readonly string _logFolder;
         private readonly Action<Exception> _onError;
         private readonly AppSettings _settings;
@@ -25,14 +26,16 @@ namespace DevClock.App
         private readonly Debouncer _monitorChange;
         private readonly DispatcherTimer _monitorTimer;
         private RegisteredWaitHandle? _showSettingsWait;
+        private RegisteredWaitHandle? _exitWait;
         private ClockWindow? _clock;
         private SettingsWindow? _settingsWindow;
         private TrayIcon? _tray;
         private bool _saveWarningShown;
 
-        public ClockApp(EventWaitHandle showSettings, string logFolder, Action<Exception> onError)
+        public ClockApp(EventWaitHandle showSettings, EventWaitHandle exit, string logFolder, Action<Exception> onError)
         {
             _showSettings = showSettings;
+            _exit = exit;
             _logFolder = logFolder;
             _onError = onError;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -79,6 +82,8 @@ namespace DevClock.App
             _tray = new TrayIcon(_settings, OpenSettings, ToggleLock, ToggleClickThrough, Shutdown);
             _showSettingsWait = ThreadPool.RegisterWaitForSingleObject(
                 _showSettings, (_, _) => Dispatcher.BeginInvoke(new Action(OpenSettings)), null, Timeout.Infinite, false);
+            _exitWait = ThreadPool.RegisterWaitForSingleObject(
+                _exit, (_, _) => Dispatcher.BeginInvoke(new Action(Shutdown)), null, Timeout.Infinite, true);
             SystemEvents.TimeChanged += OnTimeChanged;
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
         }
@@ -88,6 +93,7 @@ namespace DevClock.App
             SystemEvents.TimeChanged -= OnTimeChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             _showSettingsWait?.Unregister(null);
+            _exitWait?.Unregister(null);
             _saver.Flush();
             _tray?.Dispose();
             base.OnExit(e);

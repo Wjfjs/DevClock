@@ -4,3 +4,4 @@ obj/
 TestResults/
 *.user
 .claude/settings.local.json
+artifacts/

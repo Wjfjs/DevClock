@@ -372,7 +372,7 @@ namespace DevClock.App
         {
             try
             {
-                SettingsTransfer.Import(File.ReadAllText(path), _settings);
+                SettingsTransfer.ImportFile(path, _settings);
             }
             catch (Exception error)
             {

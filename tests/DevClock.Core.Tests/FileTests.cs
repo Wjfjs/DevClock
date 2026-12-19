@@ -42,6 +42,23 @@ namespace DevClock.Core.Tests
             Assert.Equal("내용", File.ReadAllText(Path.Combine(_folder, "하위", "settings.backup.json")));
         }
 
+        [Fact] // S16
+        public void 너무_큰_파일은_가져오지_않고_현재_설정을_유지한다()
+        {
+            Directory.CreateDirectory(_folder);
+            var path = Path.Combine(_folder, "가져오기.json");
+            var json = SettingsJson.Write(new AppSettings { Look = { FontSize = 90 } });
+            var target = new AppSettings();
+
+            File.WriteAllText(path, json.PadRight(SettingsTransfer.MaxFileSize + 1));
+            Assert.Throws<FormatException>(() => SettingsTransfer.ImportFile(path, target));
+            Assert.Equal(LookSettings.DefaultFontSize, target.Look.FontSize);
+
+            File.WriteAllText(path, json.PadRight(SettingsTransfer.MaxFileSize));
+            SettingsTransfer.ImportFile(path, target);
+            Assert.Equal(90, target.Look.FontSize);
+        }
+
         [Fact]
         public void 오류의_시각과_내용을_기록한다()
         {
