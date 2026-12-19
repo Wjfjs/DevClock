@@ -61,6 +61,14 @@
             <GroupBox Header="{x:Static app:Strings.LookGroup}">
                 <StackPanel>
                     <DockPanel>
+                        <TextBlock Text="{x:Static app:Strings.Theme}" Style="{StaticResource RowLabel}" />
+                        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.OpenThemes}" Padding="10,0" Margin="8,0,0,0"
+                                ToolTip="{x:Static app:Strings.OpenThemesHint}" Click="OnOpenThemesClick" />
+                        <ComboBox x:Name="ThemeList" AutomationProperties.Name="{x:Static app:Strings.Theme}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" SelectionChanged="OnThemePicked" />
+                    </DockPanel>
+                    <TextBlock x:Name="ThemeWarning" TextWrapping="Wrap" Foreground="#B3261E" Margin="60,4,0,0" />
+                    <DockPanel Margin="0,8,0,0">
                         <TextBlock Text="{x:Static app:Strings.Layout}" Style="{StaticResource RowLabel}" />
                         <ComboBox x:Name="LayoutList" AutomationProperties.Name="{x:Static app:Strings.Layout}"
                                   SelectedValuePath="Value" DisplayMemberPath="Label" SelectionChanged="OnLayoutPicked" />

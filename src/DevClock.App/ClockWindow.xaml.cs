@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -13,7 +14,6 @@ namespace DevClock.App
     {
         // 완전히 투명하면 글자 사이를 클릭할 수 없어, 눈에 보이지 않을 만큼만 칠한다.
         private const byte ClearPanelAlpha = 1;
-        private const byte DarkPanelAlpha = 128;
 
         private readonly AppSettings _settings;
         private readonly DispatcherTimer _timer = new DispatcherTimer();
@@ -23,9 +23,10 @@ namespace DevClock.App
         private const int SpiSetWorkArea = 0x002F;
         private const double DateSizeRatio = 0.4;
 
-        private static readonly Brush DarkCard = new SolidColorBrush(Color.FromRgb(0x24, 0x24, 0x24));
-        private static readonly Brush LightCard = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0));
+        // 테마의 글꼴에 없는 글자나 설치되지 않은 글꼴은 이 글꼴로 그린다.
+        private const string FallbackFonts = ", Segoe UI, Malgun Gothic";
 
+        private readonly ThemeStore _themes;
         private DateTime _nextRefresh;
         private IntPtr _handle;
         private MonitorSelection? _selection;
@@ -36,9 +37,10 @@ namespace DevClock.App
         private TimeSpan? _powerOnOffset;
         private bool _isReadingPowerOn;
 
-        public ClockWindow(AppSettings settings)
+        public ClockWindow(AppSettings settings, ThemeStore themes)
         {
             _settings = settings;
+            _themes = themes;
             InitializeComponent();
             _timer.Tick += (_, _) => OnTimerTick();
             Closed += (_, _) =>
@@ -60,22 +62,45 @@ namespace DevClock.App
             var look = _settings.Look;
             DateText.FontSize = UptimeText.FontSize = look.FontSize * DateSizeRatio;
 
-            var color = look.TextColor == null ? Colors.White : (Color)ColorConverter.ConvertFromString(look.TextColor);
-            var isDark = look.TextColor != null && TextColor.IsDark(look.TextColor);
+            var theme = _themes.Find(look.ThemeId);
+            TextElement.SetFontFamily(TextPanel, new FontFamily(theme.Font + FallbackFonts));
+            TextElement.SetFontWeight(TextPanel, FontWeight.FromOpenTypeWeight(theme.FontWeight));
+            Panel.CornerRadius = new CornerRadius(theme.CornerRadius);
+            Panel.Padding = new Thickness(theme.PaddingX, theme.PaddingY, theme.PaddingX, theme.PaddingY);
+
+            var textColor = theme.TextColorFor(look);
+            var isDark = TextColor.IsDark(textColor);
+            var color = ToColor(textColor);
             var ink = new SolidColorBrush(color);
             DateText.Foreground = UptimeText.Foreground = ink;
             OuterShadow.Color = InnerShadow.Color = isDark ? Colors.White : Colors.Black;
-            FaceView.Configure(_settings, ink, isDark ? LightCard : DarkCard);
+            FaceView.Configure(_settings, ink, new SolidColorBrush(GetCardColor(theme, color, isDark)));
 
             // 창 전체의 투명도를 낮추면 배경이 완전히 투명해져 클릭할 수 없으므로 글자와 배경을 따로 조절한다.
             var opacity = look.Opacity / 100.0;
             TextPanel.Opacity = opacity;
-            Panel.Background = new SolidColorBrush(Color.FromArgb(
-                look.Background ? (byte)(DarkPanelAlpha * opacity) : ClearPanelAlpha, 0, 0, 0));
+            var panel = ToColor(theme.BackgroundColor);
+            panel.A = look.Background
+                ? (byte)Math.Max(ClearPanelAlpha, Math.Round(255 * theme.BackgroundOpacity / 100.0 * opacity))
+                : ClearPanelAlpha;
+            Panel.Background = new SolidColorBrush(panel);
             LockItem.IsChecked = _settings.Position.Locked;
             RefreshTime();
             PlaceWindow();
             WatchTaskbar();
+        }
+
+        private static Color ToColor(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+        // 숫자판은 테마의 배경색에 글자색을 조금 섞어, 같은 색 배경 위에서도 보이게 한다.
+        private static Color GetCardColor(Theme theme, Color text, bool isDarkText)
+        {
+            const float textShare = 0.14f;
+            // 직접 고른 글자색이 테마의 배경과 비슷한 밝기면 숫자가 보이지 않으므로 반대 밝기를 쓴다.
+            var back = TextColor.IsDark(theme.BackgroundColor) != isDarkText ? ToColor(theme.BackgroundColor)
+                : isDarkText ? Colors.White : Colors.Black;
+            byte Mix(byte from, byte to) => (byte)Math.Round(from + (to - from) * textShare);
+            return Color.FromRgb(Mix(back.R, text.R), Mix(back.G, text.G), Mix(back.B, text.B));
         }
 
         private void WatchTaskbar()

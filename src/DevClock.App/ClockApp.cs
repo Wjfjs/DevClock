@@ -19,6 +19,7 @@ namespace DevClock.App
         private readonly string _logFolder;
         private readonly Action<Exception> _onError;
         private readonly AppSettings _settings;
+        private readonly ThemeStore _themes;
         private readonly SettingsSaver _saver;
         private readonly DispatcherTimer _saveTimer;
         private readonly Debouncer _monitorChange;
@@ -39,9 +40,11 @@ namespace DevClock.App
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
             var clock = new ElapsedClock();
-            var file = new SettingsFile(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DevClock", "settings.json"));
+            var dataFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DevClock");
+            var file = new SettingsFile(Path.Combine(dataFolder, "settings.json"));
             _settings = SettingsLoader.Load(file, onError);
+            _themes = new ThemeStore(Path.Combine(dataFolder, "themes"), onError);
             _saver = new SettingsSaver(_settings, file, clock, OnSaveFailed);
             _saveTimer = new DispatcherTimer { Interval = SettingsSaver.Delay };
             _saveTimer.Tick += (_, _) =>
@@ -62,7 +65,8 @@ namespace DevClock.App
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            _clock = new ClockWindow(_settings);
+            _clock = new ClockWindow(_settings, _themes);
+            _themes.Changed += _clock.ApplySettings;
             _clock.SettingsRequested += OpenSettings;
             _clock.SettingsChanged += OnSettingsChanged;
             _clock.MonitorsChanging += () =>
@@ -93,7 +97,7 @@ namespace DevClock.App
         {
             if (_settingsWindow == null)
             {
-                _settingsWindow = new SettingsWindow(_settings, _logFolder, _onError);
+                _settingsWindow = new SettingsWindow(_settings, _themes, _logFolder, _onError);
                 _settingsWindow.SettingsChanged += OnSettingsChanged;
                 _settingsWindow.Closed += (_, _) => _settingsWindow = null;
                 _settingsWindow.Show();

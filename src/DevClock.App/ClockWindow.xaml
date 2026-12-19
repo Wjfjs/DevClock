@@ -14,7 +14,7 @@
             <MenuItem Header="{x:Static app:Strings.MenuExit}" Click="OnExitClick" />
         </ContextMenu>
     </Window.ContextMenu>
-    <Border x:Name="Panel" CornerRadius="8" Padding="12,4">
+    <Border x:Name="Panel">
         <!-- 그림자를 두 번 겹쳐 흰 배경에서도 글자 윤곽이 보이게 한다. -->
         <Grid x:Name="TextPanel">
             <Grid.Effect>
@@ -25,8 +25,8 @@
                     <DropShadowEffect x:Name="InnerShadow" BlurRadius="5" ShadowDepth="0" Opacity="1" />
                 </StackPanel.Effect>
                 <app:ClockFaceView x:Name="FaceView" HorizontalAlignment="Center" />
-                <TextBlock x:Name="DateText" FontWeight="Bold" HorizontalAlignment="Center" />
-                <TextBlock x:Name="UptimeText" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock x:Name="DateText" HorizontalAlignment="Center" />
+                <TextBlock x:Name="UptimeText" HorizontalAlignment="Center" />
             </StackPanel>
         </Grid>
     </Border>

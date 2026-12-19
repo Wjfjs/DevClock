@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using DevClock.Core;
@@ -121,21 +122,19 @@ namespace DevClock.App
             return label;
         }
 
-        // 시각이 바뀌어도 시계가 흔들리지 않도록 숫자 폭이 모두 같은 Bold를 쓴다. SemiBold는 폭이 서로 다르다.
+        // 글꼴은 테마에 맞춰 시계 창에서 정한 것을 물려받는다.
         private TextBlock Text(string text, double size) => new TextBlock
         {
             Text = text,
             FontSize = size,
-            FontWeight = FontWeights.Bold,
-            FontFamily = TextElementFont,
+            FontWeight = TextElement.GetFontWeight(this),
+            FontFamily = TextElement.GetFontFamily(this),
             Foreground = _ink,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        private FontFamily TextElementFont => System.Windows.Documents.TextElement.GetFontFamily(this);
-
-        // A~F는 숫자와 폭이 다르므로 가장 넓은 글자에 맞춘다.
+        // 글꼴에 따라 숫자끼리도, A~F와 숫자도 폭이 다르다. 시각이 바뀌어도 시계가 흔들리지 않게 가장 넓은 글자에 맞춘다.
         private Size MeasureDigits(string digits)
         {
             var sizes = digits.Select(d =>

@@ -14,7 +14,7 @@ namespace DevClock.Core.Tests
             {
                 Time = { Format = TimeFormat.Hour24, PeriodLabel = PeriodLabel.English, ShowSeconds = true,
                     ShowDate = true, ShowWeekday = true, ShowUptime = true, Radix = 16 },
-                Look = { Layout = ClockLayout.Rows, Animation = DigitAnimation.Flip, FontSize = 120, Background = true, Opacity = 70, TextColor = "#FFCC00" },
+                Look = { ThemeId = "my theme", Layout = ClockLayout.Rows, Animation = DigitAnimation.Flip, FontSize = 120, Background = true, Opacity = 70, TextColor = "#FFCC00" },
                 Position =
                 {
                     MonitorId = @"\\?\DISPLAY#""모니터""#1",
@@ -42,6 +42,7 @@ namespace DevClock.Core.Tests
             Assert.True(read.Time.ShowWeekday);
             Assert.Equal(70, read.Look.Opacity);
             Assert.Equal("#FFCC00", read.Look.TextColor);
+            Assert.Equal("my theme", read.Look.ThemeId);
             Assert.Equal(16, read.Time.Radix);
             Assert.True(read.Time.ShowUptime);
             Assert.True(read.Position.OverTaskbar);
@@ -58,6 +59,12 @@ namespace DevClock.Core.Tests
         [InlineData("\"2\"", 10)]
         public void 지원하지_않는_진법이면_10진법을_쓴다(string radix, int expected) =>
             Assert.Equal(expected, Read("{\"time\":{\"radix\":" + radix + "}}").Time.Radix);
+
+        [Theory]
+        [InlineData("{}")]
+        [InlineData("{\"look\":{\"theme\":3}}")]
+        public void 테마가_없거나_잘못되면_기본_테마를_쓴다(string json) =>
+            Assert.Equal("default", Read(json).Look.ThemeId);
 
         [Fact] // N11
         public void 표시_모양과_애니메이션이_잘못되거나_없으면_기본값을_쓴다()
@@ -87,6 +94,7 @@ namespace DevClock.Core.Tests
         [InlineData("\"periodLabel\": \"korean\"")]
         [InlineData("\"fontSize\": 48")]
         [InlineData("\"radix\": 10")]
+        [InlineData("\"theme\": \"default\"")]
         [InlineData("\"showUptime\": false")]
         [InlineData("\"overTaskbar\": false")]
         [InlineData("\"layout\": \"auto\"")]

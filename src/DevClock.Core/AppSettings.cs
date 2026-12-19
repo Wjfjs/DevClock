@@ -14,12 +14,14 @@ namespace DevClock.Core
         public const int MinOpacity = 20;
         public const int MaxOpacity = 100;
 
+        public string ThemeId { get; set; } = Theme.DefaultId;
+
         public int FontSize { get; set; } = DefaultFontSize;
 
         /// <summary>퍼센트</summary>
         public int Opacity { get; set; } = MaxOpacity;
 
-        /// <summary>"#RRGGBB" 형식. null이면 기본 색을 쓴다.</summary>
+        /// <summary>"#RRGGBB" 형식. null이면 테마 색을 쓴다.</summary>
         public string? TextColor { get; set; }
 
         public bool Background { get; set; }
@@ -60,6 +62,14 @@ namespace DevClock.Core
         {
             Look.Layout = layout;
             if (layout == ClockLayout.Dots) Time.Radix = 2;
+        }
+
+        /// <summary>테마의 모습이 그대로 나오도록 직접 고른 색을 지우고 배경을 테마에 맞춘다.</summary>
+        public void ChooseTheme(Theme theme)
+        {
+            Look.ThemeId = theme.Id;
+            Look.TextColor = null;
+            Look.Background = theme.ShowBackground;
         }
 
         /// <summary>이 객체를 함께 쓰는 화면들이 바로 새 값을 보도록 내용만 기본값으로 바꾼다.</summary>

@@ -23,6 +23,10 @@ namespace DevClock.App
         public const string PositionGroup = "위치";
 
         public const string Radix = "진법";
+        public const string Theme = "테마";
+        public const string OpenThemes = "폴더";
+        public const string OpenThemesHint = "테마 파일을 넣는 폴더를 엽니다. 파일을 넣고 이 창으로 돌아오면 목록에 나타납니다.";
+        public const string ThemeColor = "테마 색";
         public const string Layout = "표시 모양";
         public const string LayoutAuto = "자동 (2진법은 여러 줄)";
         public const string LayoutLine = "숫자 한 줄";
@@ -58,6 +62,10 @@ namespace DevClock.App
         public const string SaveFailed = "설정을 저장하지 못했습니다. 시계는 계속 동작합니다.";
 
         public static string RadixLabel(int radix) => radix + "진법";
+
+        public static string ThemeMissing(string id) => "없는 테마: " + id;
+
+        public static string ThemesFailed(string files) => "읽지 못한 테마: " + files + "\n자세한 내용은 로그에 있습니다.";
 
         public static string Version(string version) => "버전 " + version;
 

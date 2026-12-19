@@ -69,6 +69,7 @@ namespace DevClock.Core
                     Flag("showWeekday", time.ShowWeekday),
                     Flag("showUptime", time.ShowUptime)),
                 Object("look",
+                    Text("theme", look.ThemeId),
                     Number("fontSize", look.FontSize),
                     Number("opacity", look.Opacity),
                     Text("textColor", look.TextColor),
@@ -113,6 +114,7 @@ namespace DevClock.Core
                 },
                 Look =
                 {
+                    ThemeId = ReadText(look, "theme") ?? Theme.DefaultId,
                     FontSize = ReadInteger(look, "fontSize",
                         LookSettings.MinFontSize, LookSettings.MaxFontSize, LookSettings.DefaultFontSize),
                     Opacity = ReadInteger(look, "opacity",
@@ -134,7 +136,7 @@ namespace DevClock.Core
             };
         }
 
-        private static XElement Parse(string json)
+        internal static XElement Parse(string json)
         {
             try
             {
@@ -145,9 +147,9 @@ namespace DevClock.Core
             }
             catch (Exception error) when (error is XmlException or InvalidOperationException)
             {
-                throw new FormatException("설정 파일의 JSON이 올바르지 않습니다.", error);
+                throw new FormatException("JSON이 올바르지 않습니다.", error);
             }
-            throw new FormatException("설정 파일이 JSON 객체가 아닙니다.");
+            throw new FormatException("JSON 객체가 아닙니다.");
         }
 
         private static XElement Item(string name, string type, object? content) =>
@@ -168,7 +170,7 @@ namespace DevClock.Core
                     Number("offsetX", value.OffsetX),
                     Number("offsetY", value.OffsetY));
 
-        private static string? TypeOf(XElement? item) => (string?)item?.Attribute("type");
+        internal static string? TypeOf(XElement? item) => (string?)item?.Attribute("type");
 
         private static string? ReadValue(XElement? parent, string name, string type)
         {
