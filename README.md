@@ -21,3 +21,7 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
 버전 번호는 `Directory.Build.props`에서만 바꿉니다.
+
+## 라이선스
+
+[MIT](LICENSE)

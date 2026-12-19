@@ -36,6 +36,7 @@ Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 Source: "{#SourceFolder}\DevClock.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceFolder}\DevClock.exe.config"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceFolder}\DevClock.Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\DevClock.exe"
